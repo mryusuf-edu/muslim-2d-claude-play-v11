@@ -1,10 +1,10 @@
-/* Written by tests/make-qa.mjs from the whole-life run of 2026-12-01. */
+/* Written by tests/make-qa.mjs from the whole-life run of 2026-12-02. */
 G.QA.index([
  {
   "id": "detroit-room4",
   "group": "Detroit · birth to 6",
   "title": "Room 4 · age 6",
-  "next": "Room 4, Detroit · 2:50 pm · next: Miss Hale is holding something out."
+  "next": "Room 4, Detroit · 2:50 pm · next: Go to Miss Hale. She has something for Daniel."
  },
  {
   "id": "detroit-river",
@@ -16,61 +16,109 @@ G.QA.index([
   "id": "detroit-home",
   "group": "Detroit · birth to 6",
   "title": "Home, most of it in boxes",
-  "next": "The family home, Detroit · 6:20 pm · next: Mom and Dad are reading the letter at the table."
+  "next": "The family home, Detroit · 6:20 pm · next: Go to Mom and Dad at the table."
  },
  {
   "id": "chicago-10",
   "group": "Maple Street · 10 to 17",
   "title": "Fifth grade · age 10",
-  "next": "Mr. Brandt’s room · 3:05 pm · next: A boy by the coat hooks is handing out slips of paper."
+  "next": "Mr. Brandt’s room · 3:05 pm · next: A boy at the coat hooks is giving out paper invitations. Go and see."
+ },
+ {
+  "id": "v12-tin-played",
+  "group": "Maple Street · 10 to 17",
+  "title": "Age 10 · the tin game played with Eli",
+  "next": "Eli’s front room · 3:59 pm · next: Go home. Mom will want to hear about it."
+ },
+ {
+  "id": "v12-tin-watched",
+  "group": "Maple Street · 10 to 17",
+  "title": "Age 10 · the tin game watched, not played",
+  "next": "Eli’s front room · 3:59 pm · next: Go home. Mom will want to hear about it."
  },
  {
   "id": "chicago-11",
   "group": "Maple Street · 10 to 17",
   "title": "A year later · age 11",
-  "next": "Maple Street · 3:30 pm · next: Eli is at the court across the street."
+  "next": "Maple Street · 3:30 pm · next: Eli is at the basketball court across the street. Go and see him."
  },
  {
   "id": "chicago-17",
   "group": "Maple Street · 10 to 17",
   "title": "Senior year · age 17",
-  "next": "Mr. Brandt’s room · 3:10 pm · next: Dev is waiting at the classroom door."
+  "next": "Mr. Brandt’s room · 3:10 pm · next: Dev is at the classroom door. He wants to ask Daniel something."
  },
  {
   "id": "chicago-17-court",
   "group": "Maple Street · 10 to 17",
   "title": "Senior year · chairs stacked, Dev is at the court",
-  "next": "Mr. Brandt’s room · 3:30 pm · next: Dev kept a place at the court."
+  "next": "Mr. Brandt’s room · 3:30 pm · next: Dev is saving a place for Daniel at the basketball court."
+ },
+ {
+  "id": "v12-dev-now",
+  "group": "Maple Street · 10 to 17",
+  "title": "Senior year · went with Dev at once; the chairs are still out",
+  "next": "Maple Street · 4:08 pm · next: Go home. A letter from Cedar Bluff University has come."
+ },
+ {
+  "id": "v12-dev-later",
+  "group": "Maple Street · 10 to 17",
+  "title": "Senior year · chairs first, then the game; Dev kept the place",
+  "next": "Maple Street · 4:44 pm · next: Go home. A letter from Cedar Bluff University has come."
+ },
+ {
+  "id": "v12-dev-tomorrow",
+  "group": "Maple Street · 10 to 17",
+  "title": "Senior year · told Dev “tomorrow”; the next afternoon",
+  "next": "Mr. Brandt’s room · 3:30 pm · next: The next afternoon. Dev is at the basketball court."
  },
  {
   "id": "chicago-17-envelope",
   "group": "Maple Street · 10 to 17",
   "title": "The envelope from Cedar Bluff",
-  "next": "The kitchen at home · 4:44 pm · next: Tell Mom when you are ready to leave for Cedar Bluff."
+  "next": "The kitchen at home · 4:39 pm · next: Tell Mom when Daniel is ready to leave for Cedar Bluff University."
  },
  {
   "id": "uni-18",
   "group": "Cedar Bluff · 18 to 22",
   "title": "First year · age 18",
-  "next": "Cedar Bluff University · 4:10 pm · next: The campus library is still open. Find a seat."
+  "next": "Cedar Bluff University · 4:10 pm · next: Find the desk with the green lamp in the campus library."
  },
  {
   "id": "uni-20",
   "group": "Cedar Bluff · 18 to 22",
   "title": "Third year · age 20, the evening outside the union",
-  "next": "Cedar Bluff University · 8:33 pm · next: Lunch is on the terrace from half past eleven."
+  "next": "Cedar Bluff University · 8:34 pm · next: Lunch on the terrace starts at half past eleven."
+ },
+ {
+  "id": "v12-cam-wrote-said",
+  "group": "Cedar Bluff · 18 to 22",
+  "title": "Third year · wrote to Cam “I should have said something”; Thursday is next",
+  "next": "Cedar Bluff University · 12:15 pm · next: Thursday. Cam is at the old table on the terrace."
+ },
+ {
+  "id": "v12-cam-wrote-sat",
+  "group": "Cedar Bluff · 18 to 22",
+  "title": "Third year · wrote to Cam “I should have sat with you”; Thursday is next",
+  "next": "Cedar Bluff University · 12:15 pm · next: Thursday. Cam is at the old table on the terrace."
+ },
+ {
+  "id": "v12-cam-sat-alone",
+  "group": "Cedar Bluff · 18 to 22",
+  "title": "Third year · sat at their old table alone; Thursday is next",
+  "next": "Cedar Bluff University · 12:15 pm · next: Thursday. Cam is at the old table on the terrace."
  },
  {
   "id": "uni-20-thursday",
   "group": "Cedar Bluff · 18 to 22",
   "title": "Third year · Thursday, Cam is at the old table",
-  "next": "Palm Lane · 7:21 am · next: Tell Ustadh Nabil where you used your Arabic."
+  "next": "Cedar Bluff University · 12:15 pm · next: Thursday. Cam is at the old table on the terrace."
  },
  {
   "id": "uni-21",
   "group": "Cedar Bluff · 18 to 22",
   "title": "Final year · age 21",
-  "next": "Cedar Bluff University · 5:40 pm · next: Go back to the usual seat."
+  "next": "Cedar Bluff University · 5:40 pm · next: Go back to Daniel’s desk in the library."
  },
  {
   "id": "uni-22",
@@ -82,19 +130,55 @@ G.QA.index([
   "id": "bw-autumn",
   "group": "Bellwether · autumn at 22",
   "title": "Arrival on Linden Street",
-  "next": "Linden Street · 1:12 pm · next: Carry the last box up to the apartment at 214."
+  "next": "Linden Street · 1:13 pm · next: Pick up the last box from the sidewalk."
+ },
+ {
+  "id": "v12-pay-book-in-hand",
+  "group": "Bellwether · autumn at 22",
+  "title": "The library shift · a book from the cart in his hands",
+  "next": "Bellwether Public Library · 2:17 pm · next: Carry the book to the shelf with the same mark: ▲ Languages."
+ },
+ {
+  "id": "v12-pay-cart-empty",
+  "group": "Bellwether · autumn at 22",
+  "title": "The library shift · cart empty, Mr. Whitlow at his desk",
+  "next": "Bellwether Public Library · 2:38 pm · next: Tell Mr. Whitlow the cart is empty. He checks the shelves, then pays."
+ },
+ {
+  "id": "v12-pay-paid",
+  "group": "Bellwether · autumn at 22",
+  "title": "Paid at once · 14 Credits, one receipt",
+  "next": "Bellwether Public Library · 2:58 pm · next: Read the chapter “Mecca”: at the green lamp, or at home."
+ },
+ {
+  "id": "v12-pay-after-hours",
+  "group": "Bellwether · autumn at 22",
+  "title": "Cart empty, 9:03 pm · Mr. Whitlow has gone home",
+  "next": "Linden Street · 9:06 pm · next: The cart is empty. Mr. Whitlow has gone home. He is back at his desk at nine."
+ },
+ {
+  "id": "v12-pay-next-morning",
+  "group": "Bellwether · autumn at 22",
+  "title": "Nine the next morning · the cart is still owed",
+  "next": "Bellwether Public Library · 9:04 am · next: Tell Mr. Whitlow the cart is empty. He checks the shelves, then pays."
+ },
+ {
+  "id": "v12-pay-paid-morning",
+  "group": "Bellwether · autumn at 22",
+  "title": "Paid the next morning · 14 Credits, one receipt",
+  "next": "Bellwether Public Library · 9:19 am · next: Find the book with the red diamond on the History shelf."
  },
  {
   "id": "bw-after-shift",
   "group": "Bellwether · autumn at 22",
   "title": "After the library shift",
-  "next": "Bellwether Public Library · 2:46 pm · next: Read the chapter “Mecca”: at the green lamp, or at home."
+  "next": "Bellwether Public Library · 2:42 pm · next: Read the chapter “Mecca”: at the green lamp, or at home."
  },
  {
   "id": "bw-translation",
   "group": "Bellwether · autumn at 22",
   "title": "The translation bought",
-  "next": "Linden Street · 3:57 pm · next: When you are ready, close the notebook on this autumn at the desk."
+  "next": "Linden Street · 3:52 pm · next: When you are ready, close the notebook on this autumn at the desk."
  },
  {
   "id": "bw-first-evening",
@@ -112,7 +196,7 @@ G.QA.index([
   "id": "bw-autumn-end",
   "group": "Bellwether · autumn at 22",
   "title": "Day 2, ready to close the autumn",
-  "next": "Daniel’s apartment · 11:17 am · next: When you are ready, close the notebook on this autumn at the desk."
+  "next": "Daniel’s apartment · 11:14 am · next: When you are ready, close the notebook on this autumn at the desk."
  },
  {
   "id": "bw-spring",
@@ -166,7 +250,7 @@ G.QA.index([
   "id": "rm-day",
   "group": "The first Ramadan · 23",
   "title": "The fasting day",
-  "next": "Daniel’s apartment · 4:28 am · next: A fasting day. Return to the table at sunset, 8:08 pm."
+  "next": "Daniel’s apartment · 4:29 am · next: A fasting day. Return to the table at sunset, 8:08 pm."
  },
  {
   "id": "rm-sunset",
@@ -190,7 +274,7 @@ G.QA.index([
   "id": "rm-eid-after",
   "group": "The first Ramadan · 23",
   "title": "Eid, after the breakfast in the lot",
-  "next": "Linden Street · 10:41 am · next: Phone → Life → The life ahead, when Daniel is ready for the year to turn."
+  "next": "Linden Street · 10:36 am · next: Phone → Life → The life ahead, when Daniel is ready for the year to turn."
  },
  {
   "id": "bw-year-on",
@@ -232,7 +316,7 @@ G.QA.index([
   "id": "eg-day1-evening",
   "group": "Palm Lane · 25",
   "title": "Day 1 · evening",
-  "next": "The masjid · 6:44 pm · next: Nothing is required today: the lane is yours to walk. Class is tomorrow at eight, in the school behind the alley."
+  "next": "The masjid · 7:01 pm · next: Nothing is required today: the lane is yours to walk. Class is tomorrow at eight, in the school behind the alley."
  },
  {
   "id": "eg-day2-fajr",
@@ -256,7 +340,7 @@ G.QA.index([
   "id": "eg-day2-paid",
   "group": "Palm Lane · 25",
   "title": "Day 2 · after Hassan’s job",
-  "next": "Hassan’s stationery · 2:27 pm · next: Yunus is waiting at the palm after Asr, until Maghrib."
+  "next": "Hassan’s stationery · 2:26 pm · next: Yunus is waiting at the palm after Asr, until Maghrib."
  },
  {
   "id": "eg-day3-morning",
@@ -280,25 +364,25 @@ G.QA.index([
   "id": "md-day1",
   "group": "Madinah · 27",
   "title": "Day 1 · after Asr",
-  "next": "The neighbourhood masjid · 4:27 pm · next: Go home. Tomorrow Abu Salih comes through the market."
+  "next": "The neighbourhood masjid · 4:22 pm · next: Go home. Tomorrow Abu Salih comes through the market."
  },
  {
   "id": "md-solo",
   "group": "Madinah · 27",
   "title": "Day 2 · the walk alone",
-  "next": "The apartment by the grove · 7:55 am · next: Walk to the masjid on your own, by the palm or by the awning."
+  "next": "The apartment by the grove · 7:50 am · next: Walk to the masjid on your own, by the palm or by the awning."
  },
  {
   "id": "md-before-table",
   "group": "Madinah · 27",
   "title": "Day 2 · before the family table",
-  "next": "The neighbourhood masjid · 8:48 am · next: Go home and sit down to eat with Maryam and Sami."
+  "next": "The neighbourhood masjid · 8:43 am · next: Go home and sit down to eat with Maryam and Sami."
  },
  {
   "id": "md-after-table",
   "group": "Madinah · 27",
   "title": "Day 2 · after the table",
-  "next": "The apartment by the grove · 10:06 am · next: Phone → Life → The life ahead, when the family is ready for Morocco."
+  "next": "The apartment by the grove · 10:01 am · next: Phone → Life → The life ahead, when the family is ready for Morocco."
  },
  {
   "id": "mo-29",
@@ -316,7 +400,7 @@ G.QA.index([
   "id": "mo-home",
   "group": "Morocco · 29 and 31",
   "title": "Home from the park",
-  "next": "The family home · 5:05 pm · next: Phone → Life → The life ahead, when Daniel is ready to turn the page."
+  "next": "The family home · 5:06 pm · next: Phone → Life → The life ahead, when Daniel is ready to turn the page."
  },
  {
   "id": "mo-31",
@@ -352,7 +436,7 @@ G.QA.index([
   "id": "mo-paid",
   "group": "Morocco · 29 and 31",
   "title": "Paid",
-  "next": "School Lane, Morocco · 7:32 am · next: The grocer’s delivery boy is at the door of the house."
+  "next": "School Lane, Morocco · 7:33 am · next: The grocer’s delivery boy is at the door of the house."
  },
  {
   "id": "mid-42",
@@ -382,7 +466,7 @@ G.QA.index([
   "id": "mid-51-end",
   "group": "The pantry and two sons · 42 and 51",
   "title": "The scorecard mended",
-  "next": "The old quarter, Morocco · 4:41 pm · next: Phone → Life → The life ahead, when Daniel is ready."
+  "next": "The old quarter, Morocco · 4:42 pm · next: Phone → Life → The life ahead, when Daniel is ready."
  },
  {
   "id": "hj-home",
@@ -412,7 +496,7 @@ G.QA.index([
   "id": "hj-umrah-trim",
   "group": "Hajj · 57",
   "title": "Stop: umrah-trim",
-  "next": "The group’s lodging, Makkah · 1:12 pm · next: ʿUmrah · A trim in Makkah · Sit in the barber’s seat."
+  "next": "The group’s lodging, Makkah · 1:11 pm · next: ʿUmrah · A trim in Makkah · Sit in the barber’s seat."
  },
  {
   "id": "hj-ihram",

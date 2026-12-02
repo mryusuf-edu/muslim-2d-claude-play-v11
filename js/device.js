@@ -4,7 +4,8 @@
   const D = document.getElementById('device'), esc = G.esc, L = () => G.life, S = () => G.state;
   G.APPCOL = { life: '#49a79b', people: '#d98a4e', skills: '#64a3d2', character: '#b58fd0', arabic: '#dfa94f', passages: '#8a6fb0', wallet: '#f5c24d', prayer: '#2c7d7a', map: '#7bb052', settings: '#948d89' };
   const APPS = [['life', 'Life'], ['people', 'People'], ['skills', 'Skills'], ['character', 'Character'], ['arabic', 'Arabic'], ['passages', 'Passages'], ['wallet', 'Wallet'], ['prayer', 'Prayer'], ['map', 'Map'], ['settings', 'Settings']];
-  const JTABS = [['life', 'My days'], ['people', 'People'], ['arabic', 'Words'], ['skills', 'Things I can do'], ['character', 'Me'], ['wallet', 'Pocket']];
+  const JT0 = [['life', 'My days'], ['people', 'People'], ['arabic', 'Arabic'], ['skills', 'Things I can do'], ['character', 'Me'], ['wallet', 'Pocket']];
+  const jtabs = () => (S() && S().chapter !== 'detroit' ? JT0.concat([['map', 'Map']]) : JT0);   // v1.2: the notebook has a map once there is a street to walk (Maple Street)
   const ICON = {
     life: ['............', '.a..........', '.a..........', '.aaaa.......', '....a..aaa..', '....a..a.a..', '....aaaa.a..', '.........a..', '......aaaa..', '......a.....', '......a.....', '............'],
     people: ['............', '..aaa...aa..', '..aaa..aaaa.', '..aaa..aaaa.', '...a....aa..', '.aaaaa.aaaa.', '.aaaaaaaaaaa', '.aaaaaaaaaaa', '.aaaaaaaaaaa', '.aaaaa.aaaaa', '............', '............'],
@@ -21,7 +22,7 @@
     for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const ch = m[y][x]; if (ch === '.') continue; g.fillStyle = ch === 'a' ? '#2a1a2e' : '#fff9ea'; g.fillRect(x, y, 1, 1); }
     return c;
   }
-  let view = { app: null, sub: null }, skinOverride = null;
+  let view = { app: null, sub: null, fold: null }, skinOverride = null;
 
   const pill = (cls, t) => `<span class="pill ${cls}">${t}</span>`;
   const when = at => at ? L().fmt(at) : '';
@@ -29,26 +30,40 @@
 
   /* ---------------- pages ---------------- */
   const P = {};
+  /* v1.2 · the pages were reordered and reworded after the November 30 review (S01, S02) and the walkthrough of v1.1:
+     the task first, then what happened lately; the whole record and the timeline one tap away; future places shown as locks;
+     empty sections say what they count; a skill says what it does, what it costs and where it can be tried (only places Daniel has been). */
+  const PG = () => G.V12.pages;
+  const been = ch => { const f = S().flags; return !!(f['played_' + ch] || f['given_' + ch]); };
   P.life = function () {
-    const s = S(); let h = '';
-    const q = s.flags.question || s.events.some(e => /Why are we here/.test(e.text));
-    if (q) h += `<div class="box" style="margin-bottom:10px"><h3>Daniel’s question</h3><div class="rec">“Why are we here?” <span class="when">Detroit · age 6</span></div>${s.flags.muslim ? `<div class="rec">His answer since accepting Islam: he is here to worship Allah alone. <span class="when">Bellwether · age 23 ${s.flags.shahadahEarned ? pill('earned', 'earned') : pill('given', 'given')}</span></div>` : ''}${(() => { const th = G.v11 && G.v11.thread ? G.v11.thread() : []; return th.length > 1 ? `<div class="h" style="margin-top:8px">${esc(G.V11.thread.title)}</div>` + th.map((x, k) => `<div class="rec step"><b>${k + 1}</b> ${esc(x.text)}${x.at ? `<span class="when">${when(x.at)}</span>` : ''}</div>`).join('') : ''; })()}</div>`;
+    const s = S(), T2 = PG(); let h = '';
+    const leads = G.leads ? G.leads() : [], main = leads.filter(l => l.main), other = leads.filter(l => !l.main);
+    h += `<div class="h">${esc(T2.now)}</div>`;
+    if (main.length) for (const l of main) h += `<div class="lead">◆ ${esc(l.text)}${l.small ? `<small>${esc(l.small)}</small>` : ''}</div>`;
+    else h += `<div class="lead opt">${esc(T2.nothing)}</div>`;
+    for (const l of other) h += `<div class="lead opt">✦ ${esc(l.text)}${l.small ? `<small>${esc(l.small)}</small>` : ''}<small>${esc(T2.optional)}</small></div>`;
     const nx = G.nextScene && G.nextScene();
     if (nx) h += `<div class="h">The life ahead</div><div class="lead go"><span class="dia"></span><b>${esc(nx.title)}</b><small>${esc(nx.text)}</small><div class="btns" style="margin-top:6px"><button class="b" data-do="next">${esc(nx.button)}</button></div><small>Nothing more is needed where Daniel is. He can stay as long as he likes.</small></div>`;
-    const leads = G.leads ? G.leads() : [];
-    if (leads.length) { h += `<div class="h">Now</div>`; for (const l of leads) h += `<div class="lead ${l.main ? '' : 'opt'}">${l.main ? '◆' : '✦'} ${esc(l.text)}${l.small ? `<small>${esc(l.small)}</small>` : ''}</div>`; }
+    const q = s.flags.question || s.events.some(e => /Why are we here/.test(e.text));
+    if (q) h += `<div class="box" style="margin:10px 0"><h3>Daniel’s question</h3><div class="rec">“Why are we here?” <span class="when">Detroit · age 6</span></div>${s.flags.muslim ? `<div class="rec">His answer since accepting Islam: he is here to worship Allah alone. <span class="when">Bellwether · age 23 ${s.flags.shahadahEarned ? pill('earned', 'earned') : pill('given', 'given')}</span></div>` : ''}${(() => { const th = G.v11 && G.v11.thread ? G.v11.thread() : []; return th.length > 1 ? `<div class="h" style="margin-top:8px">${esc(G.V11.thread.title)}</div>` + th.map((x, k) => `<div class="rec step"><b>${k + 1}</b> ${esc(x.text)}${x.at ? `<span class="when">${when(x.at)}</span>` : ''}</div>`).join('') : ''; })()}</div>`;
+    const ev = s.events.slice().reverse(), mem = ev.filter(e => !/^(skill|arabic|person|trait|money)$/.test(e.type)).slice(0, 5);   // what happened, not the notes the notebook made about it
+    h += `<div class="h">${esc(T2.lately)}</div>`;
+    if (!mem.length) h += `<div class="rec">${esc(T2.latelyNone)}</div>`;
+    for (const e of mem) h += `<div class="rec late ${e.origin === 'given' ? 'given' : ''}">${esc(e.text)}<small class="wh">${when(e.t)}${e.origin === 'given' ? ' ' + pill('given', 'given') : ''}</small></div>`;
     const pr = Object.entries(s.promises);
-    if (pr.length) { h += `<div class="h">Promises</div>`; for (const [, p] of pr) h += `<div class="rec">To ${esc(G.PEOPLE[p.to].name)}: ${esc(p.what)} ${pill(p.status === 'kept' ? 'ind' : p.status === 'broken' ? 'rev' : p.status === 'repaired' ? 'hint' : 'enc', p.status)}<span class="when">${when(p.at)}</span></div>`; }
-    h += `<div class="h">Life line</div>${lifeline()}<div class="fine">${pill('lived', 'lived')} adapts Daniel’s remembered years. ${pill('imagined', 'imagined')} ages 30–100 are fiction. ${pill('given', 'given')} history Daniel starts with. ${pill('earned', 'earned')} what you played.</div>`;
-    h += `<div class="h">Record</div>`;
-    const ev = s.events.slice().reverse();
-    for (const e of ev.slice(0, 80)) h += `<div class="rec ${e.origin === 'given' ? 'given' : ''}"><span class="when">${when(e.t)} ${origin(e.origin)}</span>${esc(e.text)}</div>`;
+    if (pr.length) { h += `<div class="h">Promises</div>`; for (const [, p] of pr) h += `<div class="rec">To ${esc(G.PEOPLE[p.to].name)}: ${esc(p.what)} ${pill(p.status === 'kept' ? 'ind' : p.status === 'broken' ? 'rev' : p.status === 'repaired' ? 'hint' : 'enc', p.status === 'broken' ? 'not kept' : p.status)}<span class="when">${when(p.at)}</span></div>`; }
+    h += `<details class="fold"${view.fold === 'time' ? ' open' : ''} data-fold="time"><summary>${esc(T2.timeline)}</summary>${lifeline()}<div class="fine">${esc(G.V12.ui.remembered)} ${esc(T2.locks)}</div></details>`;
+    h += `<details class="fold"${view.fold === 'all' ? ' open' : ''} data-fold="all"><summary>${esc(T2.all)} · ${s.events.length}</summary>`;
+    for (const e of ev.slice(0, 80)) h += `<div class="rec ${e.origin === 'given' ? 'given' : ''}"><span class="when">${when(e.t)}${e.origin === 'given' ? ' ' + pill('given', 'given') : ''}</span>${esc(e.text)}</div>`;
+    h += `<div class="fine">${pill('given', 'given')} ${esc(T2.givenNote)}</div></details>`;
     return h;
   };
+  /* the timeline: places Daniel has reached are named; the ones ahead are locks */
   function lifeline() {
     const s = S(), pts = [[0, 'Detroit', 'detroit', 3], [10, 'Chicago', 'chicago', 15], [18, 'University', 'university', 28], [22, 'Bellwether', 'bellwether', 41], [25, 'Egypt', 'egypt', 53], [27, 'Madinah', 'madinah', 64], [29, 'Morocco', 'morocco', 74], [57, 'Hajj', 'hajj', 85], [100, 'Eid', 'elder', 96]];
+    const cur = G.ORDER.indexOf(s.chapter);
     let h = `<div class="lifeline"><div class="bar"></div><div class="seg lived" style="left:0;width:70%"></div><div class="seg imagined" style="left:70%;right:0"></div>`;
-    pts.forEach((p, i) => { const here = p[2] === s.chapter; h += `<div class="pt ${i % 2 ? 'lo' : ''}" style="left:${p[3]}%;${here ? 'color:#aa3034' : p[2] ? '' : 'opacity:.55'}">${p[1]}<br>${p[0]}</div>`; });
+    pts.forEach((p, i) => { const here = p[2] === s.chapter, known = here || been(p[2]) || G.ORDER.indexOf(p[2]) <= cur; h += `<div class="pt ${i % 2 ? 'lo' : ''}${known ? '' : ' lock'}" style="left:${p[3]}%;${here ? 'color:#aa3034;font-weight:800' : ''}">${known ? p[1] + '<br>' + p[0] : '<span class="lk" title="' + esc(PG().lockTitle) + '">▪</span>'}</div>`; });
     return h + '</div>';
   }
   /* v1.1 · a person is shown as they are now, with what happened most recently; what was first learned stays below as a dated memory */
@@ -103,17 +118,21 @@
     return h;
   };
   P.skills = function () {
-    const s = S().skills; let h = `<div class="wallet" style="background:#eaf3fb"><div><div class="n">${s.points}</div><small>skill point${s.points === 1 ? '' : 's'} to spend</small></div><div class="fine">A point is earned by doing a practical task once. It buys one ability.</div></div><div class="fine" style="margin:6px 2px">${G.V11 && G.V11.skills ? esc(G.V11.skills.intro) : ''} These are practical skills only.</div>`;
+    const s = S().skills, T2 = PG(); let h = `<div class="wallet" style="background:#eaf3fb"><div><div class="n">${s.points}</div><small>skill point${s.points === 1 ? '' : 's'} to spend</small></div><div class="fine" style="font-size:.86rem">${esc(s.points ? T2.pointHave : T2.pointNone)}</div></div>`;
     for (const k in G.SKILLS) {
-      const d = G.SKILLS[k], own = s.ranks[k] > 0;
-      h += `<div class="skill"><h4><span><span class="sw" style="background:${d.col}"></span>${d.name}</span>${own ? pill('ind', 'learned') : `<button class="b" style="padding:3px 10px;font-size:.8rem" data-spend="${k}" ${s.points < 1 ? 'disabled' : ''}>Spend 1 point</button>`}</h4><p><b>${d.ability}.</b> ${d.text}</p>`;
+      const d = G.SKILLS[k], own = s.ranks[k] > 0, tr = T2.tryAt[k].filter(x => been(x[0])).map(x => x[1]);
+      h += `<div class="skill"><h4><span><span class="sw" style="background:${d.col}"></span><b>${d.name}</b></span>${own ? pill('ind', 'learned') : ''}</h4>`;
+      h += `<p><b>${esc(T2.does)}</b> ${esc(d.ability)}: ${esc(d.text)}</p>`;
+      h += own ? `<p><b>${esc(T2.has)}</b> ${esc(T2.hasText)}</p>` : `<p><b>${esc(T2.cost)}</b> ${esc(T2.costText)} <button class="b" style="padding:3px 10px;font-size:.84rem;margin-left:6px" data-spend="${k}" ${s.points < 1 ? 'disabled' : ''}>${s.points < 1 ? esc(T2.needPoint) : esc(T2.learn)}</button></p>`;
+      if (tr.length) h += `<p><b>${esc(T2.tryIt)}</b> ${tr.map(esc).join('; ')}.</p>`;
       const uses = s.uses.filter(u => u.skill === k);
       for (const u of uses.slice(-3)) h += `<p class="fine">${u.with ? '◆ With it' : '◇ Without it'} · ${when(u.at)} · ${esc(u.text)}</p>`;
       if (G.COMPARE && G.COMPARE[k] && (uses.length || own)) h += compare(k, uses);
       if (G.v11 && G.v11.skillHtml) h += G.v11.skillHtml(k, when);
       h += `</div>`;
     }
-    if (s.earned.length) { h += `<div class="h">Points earned</div>`; for (const e of s.earned) h += `<div class="rec"><span class="when">${when(e.at)}</span>${esc(e.source)}</div>`; }
+    if (s.earned.length) { h += `<div class="h">${esc(T2.earned)}</div>`; for (const e of s.earned) h += `<div class="rec"><span class="when">${when(e.at)}</span>${esc(e.source)}</div>`; }
+    h += `<div class="fine" style="margin:8px 2px">${esc(T2.skillsNote)}</div>`;
     return h;
   };
   function compare(k, uses) {
@@ -122,30 +141,33 @@
     return `<div class="fine" style="margin-top:6px"><b>The same encounter, both ways</b> · ${esc(c.title)}</div><div class="cmp">${col('Without ' + G.SKILLS[k].name, c.without, a)}${col('With ' + G.SKILLS[k].name, c.with, b)}</div>`;
   }
   P.character = function () {
-    const s = S(); let h = '';
+    const s = S(), T2 = PG(); let h = `<div class="fine" style="margin:0 2px 6px;font-size:.86rem">${esc(T2.traitsIntro)}</div>`;
     for (const [k, label] of G.TRAITS) {
-      const t = s.traits[k], open = view.sub === k;
-      h += `<button class="trait" data-sub="${open ? '' : k}"><b>${label}</b><div class="meter"><i style="width:${t.v}%"></i><span>${t.v} / 100</span></div>`;
-      if (open) { h += `<div class="fine">Started at 35 ${pill('given', 'given')}</div>`; h += t.log.length ? t.log.slice().reverse().map(x => `<div class="rec"><span class="when">${when(x.at)}${x.encounter ? ' · ' + esc(x.encounter) : ''}</span>${x.d >= 0 ? '▲ +' : '▼ '}${x.d} → ${x.v} · ${esc(x.why)}</div>`).join('') : `<div class="rec">No choice has moved this yet.</div>`; }
-      else h += `<small class="fine">${t.log.length ? t.log.length + ' choice' + (t.log.length > 1 ? 's' : '') + ' recorded · open for details' : 'Open for details'}</small>`;
+      const t = s.traits[k], open = view.sub === k, last = t.log[t.log.length - 1];
+      h += `<button class="trait" data-sub="${open ? '' : k}"><b>${label}</b><div class="meter"><i style="width:${t.v}%"></i><span>${t.v} of 100</span></div>`;
+      if (open) h += t.log.length ? t.log.slice().reverse().map(x => `<div class="rec"><b>${x.d >= 0 ? '+' : '−'}${Math.abs(x.d)}</b> ${esc(T2.because)} ${esc(lc(x.why))}${x.encounter ? ` <span class="when">${esc(x.encounter)} · ${when(x.at)}</span>` : ''}</div>`).join('') + `<div class="fine">${esc(T2.startsAt)}</div>` : `<div class="rec">${esc(T2.noChange)}</div>`;
+      else h += `<small class="fine">${last ? esc(T2.lastChange) + ' ' + (last.d >= 0 ? '+' : '−') + Math.abs(last.d) + ' ' + esc(T2.because) + ' ' + esc(lc(last.why)) + '.' + (t.log.length > 1 ? ' ' + (t.log.length - 1) + ' ' + esc(T2.earlier) : '') : esc(T2.noChange)}</small>`;
       h += `</button>`;
     }
     h += `<div class="note">These meters are game feedback about conduct Daniel modelled in play. Sincerity, iman and Allah’s acceptance are outside any score. Trust belongs to each person separately and is shown under People.</div>`;
     return h;
   };
+  const lc = t => { t = String(t || ''); return t.charAt(0).toLowerCase() + t.slice(1).replace(/\.$/, ''); };
   P.arabic = function () {
-    const A = S().arabic; let h = `<div class="h">Letters</div>`;
+    const A = S().arabic, T2 = PG(); let h = `<div class="h">${esc(T2.letters)}</div>`;
     const ls = Object.keys(A.letters);
-    if (!ls.length) h += `<div class="rec">No letters yet. Kareem’s cards are where Daniel begins.</div>`;
+    if (!ls.length) h += `<div class="rec">${esc(T2.lettersNone)}</div>`;
     else { h += `<div class="letters">`; for (const id of ls) { const d = G.LETTERS[id], l = A.letters[id]; const ind = l.log.some(x => x.mode === 'independent'), hint = l.log.some(x => x.mode === 'hinted'); h += `<div class="lt">${G.ar(d.ar)}<div style="font-size:.74rem;font-weight:800">${d.name}</div>${ind ? pill('ind', 'found alone') : hint ? pill('hint', 'with a hint') : pill('enc', 'met')}</div>`; } h += `</div>`; for (const id of ls) h += `<div class="fine">${G.LETTERS[id].name}: first met ${esc(A.letters[id].first.where)} · ${when(A.letters[id].first.at)}</div>`; }
-    h += `<div class="h">Dictionary</div>`;
+    h += `<div class="h">${esc(T2.words)}</div>`;
     const ws = Object.keys(A.words);
-    if (!ws.length) h += `<div class="rec">No words yet.</div>`;
+    if (!ws.length) h += `<div class="rec">${esc(T2.wordsNone)}</div>`;
     for (const id of ws) {
-      const d = G.WORDS[id], w = A.words[id], n = m => w.log.filter(x => x.mode === m).length, out = w.log.filter(x => x.mode !== 'encounter');
-      h += `<div class="word"><div><div class="m">${esc(d.en)}</div><div class="tr">${esc(d.tr)}</div></div>${G.ar(d.ar)}<div class="st">First met: ${esc(w.first.where)} · ${when(w.first.at)}<br>${pill('enc', 'met ×' + n('encounter'))}${pill('hint', 'used with a hint ×' + n('hinted'))}${pill('ind', 'used on his own ×' + n('independent'))}`;
+      const d = G.WORDS[id], w = A.words[id], n = m => w.log.filter(x => x.mode === m).length, out = w.log.filter(x => x.mode !== 'encounter'), last = out[out.length - 1];
+      // the word, its meaning and the latest time Daniel used it come first; where it was met, the counts, the source and the review status are one tap away
+      h += `<div class="word"><div><div class="m">${esc(d.en)}</div><div class="tr">${esc(d.tr)}</div></div>${G.ar(d.ar)}<div class="st"><b>${last ? esc(last.mode === 'independent' ? T2.usedAlone : T2.usedHint) + ' · ' + esc(last.where) + (last.ctx === 'lesson' ? ' (in the lesson)' : '') : esc(T2.metOnly) + ' · ' + esc(w.first.where)}</b> <span class="fine">${when((last || w.first).at)}</span>`;
+      h += `<details class="fold in"><summary>${esc(T2.more)}</summary>First met: ${esc(w.first.where)} · ${when(w.first.at)}<br>${pill('enc', 'met ×' + n('encounter'))}${pill('hint', 'used with a hint ×' + n('hinted'))}${pill('ind', 'used on his own ×' + n('independent'))}`;
       for (const u of out.slice(-3)) h += `<br><span class="fine">${u.mode === 'independent' ? 'On his own' : 'With a hint'} · ${esc(u.where)} · ${when(u.at)}${u.ctx === 'lesson' ? ' (in the lesson)' : ''}</span>`;
-      h += `<br><span class="fine">Source: ${esc(d.src)} · ${pill('rev', 'Arabic review pending')}</span></div></div>`;
+      h += `<br><span class="fine">Source: ${esc(d.src)} · ${pill('rev', 'Arabic review pending')}</span></details></div></div>`;
     }
     return h;
   };
@@ -186,8 +208,8 @@
       const cost = b.costs.reduce((a, c) => a + c.amount, 0), inc = b.orders.filter(o => o.steps.paid).reduce((a, o) => a + o.price, 0);
       h += `<div class="fine">Materials bought: ${cost} · collected: ${inc} · kept after costs: ${inc - cost}</div>`;
     }
-    h += `<div class="h">Records</div>`;
-    if (!m.tx.length) h += `<div class="rec">Nothing has changed hands yet.</div>`;
+    h += `<div class="h">${esc(PG().payments)}</div>`;
+    if (!m.tx.length) h += `<div class="rec">${esc(PG().paymentsNone)}</div>`;
     for (const t of m.tx.slice().reverse()) h += `<div class="tx"><span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${Math.abs(t.amount)}</span><span>${esc(t.reason)}<small>${esc(t.from)} → ${esc(t.to)} · ${when(t.at)} · balance ${t.after} · ${esc(t.id)}${t.kind === 'given' ? ' ' + pill('given', 'given') : ''}</small></span></div>`;
     return h;
   };
@@ -223,7 +245,7 @@
     const st = S().settings;
     return `<div class="h">Reading</div><div class="btns"><button class="b alt" data-set="text-">A −</button><button class="b alt" data-set="text+">A +</button><span class="fine" style="align-self:center">Text size ${Math.round(st.text * 100)}%</span></div>
     <div class="h">Guidance</div><div class="btns"><button class="b alt" data-set="markers">${st.markers ? 'Hide' : 'Show'} lead markers and the next-step line</button><button class="b alt" data-set="motion">${st.motion ? 'Reduce' : 'Restore'} motion</button></div>
-    <div class="h">Sound, display and keys</div><div class="btns"><button class="b alt" data-set="options">All options<small>sound effects, brightness and colour, walking keys, instant text</small></button></div>
+    <div class="h">Sound, display and keys</div><div class="btns"><button class="b alt" data-set="options">All options<small>sound effects, brightness and color, walking keys, instant text</small></button></div>
     <div class="h">About this build</div><div class="btns"><button class="b alt" data-do="sources">Sources and review status</button><button class="b alt" data-do="coverage">What is playable now</button></div>
     <div class="fine" style="margin-top:10px">Saved life ${S().slot} · ${G.VERSION} · saves stay in this browser at this address.</div>`;
   };
@@ -234,9 +256,9 @@
     const s = S(), sk = skin();
     let h;
     if (sk === 'journal') {
-      const tab = view.app && JTABS.some(t => t[0] === view.app) ? view.app : 'life';
+      const JTABS = jtabs(), tab = view.app && JTABS.some(t => t[0] === view.app) ? view.app : 'life';
       view.app = tab; s.unread[tab] = false;
-      h = `<div class="journal"><button class="close" data-do="close">Close · J</button><div class="page"><h2>${JTABS.find(t => t[0] === tab)[1]}</h2>${P[tab]()}${skinOverride ? `<div class="fine" style="font-family:var(--font)">This is the same record Daniel’s phone shows. The notebook was his first way of keeping it.</div>` : ''}</div><div class="tabs">${JTABS.map(t => `<button data-app="${t[0]}" class="${t[0] === tab ? 'sel' : ''}">${t[1]}${s.unread[t[0]] ? '<span class="dot"></span>' : ''}</button>`).join('')}</div></div>`;
+      h = `<div class="journal"><button class="close" data-do="close"><kbd>J</kbd>Close</button><div class="page"><h2>${JTABS.find(t => t[0] === tab)[1]}</h2>${P[tab]()}${skinOverride ? `<div class="fine" style="font-family:var(--font)">This is the same record Daniel’s phone shows. The notebook was his first way of keeping it.</div>` : ''}</div><div class="tabs">${JTABS.map(t => `<button data-app="${t[0]}" class="${t[0] === tab ? 'sel' : ''}">${t[1]}${s.unread[t[0]] ? '<span class="dot"></span>' : ''}</button>`).join('')}<button data-set="options" class="opt">${esc(G.V12.pages.tabOptions)}</button></div></div>`;
     } else {
       let body;
       const title = view.app ? APPS.find(a => a[0] === view.app)[1] : 'Daniel’s phone';
@@ -271,6 +293,7 @@
     const me = G.el('div', { class: 'me', style: pct(G.player.x, G.player.y - 8) }); box.append(me);
     for (const pl of (m.places || [])) if (S().discovered[m.id + ':' + pl.id]) box.append(G.el('div', { class: 'pl', style: pct(pl.x * 16, pl.y * 16), text: pl.name }));
   }
+  D.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.fold) view.fold = d.open ? d.dataset.fold : (view.fold === d.dataset.fold ? null : view.fold); }, true);
   D.addEventListener('click', e => {
     const t = e.target.closest('[data-app],[data-sub],[data-do],[data-spend],[data-set],[data-review]'); if (!t) { if (e.target === D) dev.close(); return; }
     const s = S();

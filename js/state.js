@@ -1,7 +1,7 @@
 'use strict';
 /* One continuous life record. The childhood journal and the adult phone are two skins over this same data. */
 (function () {
-  const PREFIX = 'muslim.claude08.v11.';   // public v1.1 page only: it shares a web address with the v1.0 page, so it keeps its own saves and never writes to v1.0's
+  const PREFIX = 'muslim.claude08.v11.';   // public page only: keeps the v1.1 page's saves (lives continue into v1.2), never v1.0's
   G.SAVE_PREFIX = PREFIX;
   G.CHAPTERS = {
     detroit: { name: 'Detroit', place: 'Detroit', age: 6, year: 2003, kind: 'lived', device: 'journal' },
@@ -138,19 +138,19 @@
       if (p.met) return false;
       p.met = true; p.origin = 'earned'; p.at = L.stamp(); p.where = where || G.PEOPLE[id].where;
       L.event('person', 'Met ' + G.PEOPLE[id].name + (where ? ' ' + where : '') + '.', { person: id });
-      L.mark('people'); G.ui.toast('people', 'People', G.PEOPLE[id].name + ' added'); return true;
+      L.mark('people'); G.ui.note('people', G.PEOPLE[id].name, 'added'); return true;
     },
     learn(id, text) {
       const p = L.person(id);
       if (p.learned.some(x => x.text === text)) return;
       p.learned.push({ text, at: L.stamp(), origin: 'earned' });
       L.event('person', 'Learned about ' + G.PEOPLE[id].name + ': ' + text, { person: id });
-      L.mark('people'); G.ui.toast('people', 'People · ' + G.PEOPLE[id].name, text);
+      L.mark('people'); G.ui.note('people', G.PEOPLE[id].name, text);
     },
     remembers(id, key, text) {
       const p = L.person(id);
       const old = p.remembers.find(x => x.key === key);
-      if (old) { old.text = text; old.at = L.stamp(); } else { p.remembers.push({ key, text, at: L.stamp() }); if (G.PEOPLE[id] && p.met) G.ui.toast('people', G.PEOPLE[id].name + ' will remember', G.esc(text), 'mem'); }
+      if (old) { old.text = text; old.at = L.stamp(); } else { p.remembers.push({ key, text, at: L.stamp() }); if (G.PEOPLE[id] && p.met) G.ui.note('people', G.PEOPLE[id].name, text); }
       L.mark('people'); G.saveSoon();
     },
     /* something Daniel and this person talked through, kept as a dated conversation on their page (always played, never given) */

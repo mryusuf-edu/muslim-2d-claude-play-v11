@@ -43,7 +43,7 @@
       <div class="row"><span>Try them</span><span><button class="b sm alt" data-o="try:door">Door</button><button class="b sm alt" data-o="try:rim">Rim</button><button class="b sm alt" data-o="try:talk">Voice</button><button class="b sm alt" data-o="try:tap">Click</button></span></div>
       <div class="h">Display</div>
       <canvas id="optprev" width="240" height="72" aria-label="Preview of the display settings"></canvas>
-      ${slider('bright', 70, 130, 'Brightness')}${slider('contrast', 70, 130, 'Contrast')}${slider('sat', 0, 150, 'Colour')}
+      ${slider('bright', 70, 130, 'Brightness')}${slider('contrast', 70, 130, 'Contrast')}${slider('sat', 0, 150, 'Color')}
       <div class="row"><span class="fine">The preview and the game change as you move a slider.</span><button class="b sm alt" data-o="resetdisplay">Reset display</button></div>
       <div class="h">Controls</div>
       <p class="fine">The arrow keys always walk and always move through menus. The four keys below can be changed. E, Space or Enter: talk and use · J or Tab: phone or notebook · R: rest · P: pause · Esc: back · 1 to 5: choices.</p>

@@ -378,3 +378,120 @@ html.reduce .bubble.weight > div{animation:none}
 /* the next-step strip: a way-finding button */
 #next button[data-n="where"]{background:#e3f5ef}
 .rec.keep{padding-left:14px}.rec.keep .when{margin-left:10px}.rec.keep.none{opacity:.6;font-style:italic}
+
+
+/* ---------- v1.2 ---------- */
+/* three voices: speech (a bubble over a head), a thought (dashed, first person), narration (a bar with no speaker) */
+.bubble .more{display:flex;gap:4px;align-items:center}
+.bubble .more kbd{background:var(--ink);color:var(--cream);border-radius:4px;padding:0 4px;font:inherit;font-size:.66rem;font-weight:800;font-style:normal;opacity:.9}
+@media (pointer:coarse){.bubble .more kbd{display:none}}
+.bubble.thought .who{background:#5f7a70}
+.bubble.narr,.bubble.vo{left:50%!important;top:auto!important;bottom:calc(26px + var(--foot,0px));transform:translateX(-50%);max-width:min(620px,92vw);width:max-content;padding:12px 16px 10px;text-align:left}
+.bubble.narr{background:rgba(28,35,64,.95);color:#fdf3d8;border-color:var(--gold);font-weight:650}
+.bubble.narr .more{opacity:.8}.bubble.narr .more kbd{background:#fdf3d8;color:#1c2340}
+.bubble.vo{background:#f4ecd8;border-style:double;border-width:4px;font-style:italic}
+.bubble.vo .who{background:#3f6f7c;font-style:normal}
+.bubble.quiet{font-size:.9rem;font-weight:550;border-color:#8a7f88;box-shadow:0 3px 0 rgba(42,26,46,.18)}
+.bubble .bnote{display:block;font-size:.8rem;font-style:italic;opacity:.8;margin-bottom:2px}
+.bubble .bsrc{display:block;font-size:.66rem;font-weight:600;opacity:.62;margin-top:4px;line-height:1.25;max-width:300px}
+.bubble.quiet .arline .ar{font-size:1.25em}
+@media (pointer:coarse){#ui{--foot:150px}}
+#choices:not([hidden]){--foot:0px}
+
+/* the task line: the words on top at full width, its buttons beneath; it steps out of the way of what it points at */
+#next{flex-wrap:wrap;align-items:flex-start;max-width:min(430px,calc(100vw - 24px));row-gap:6px;padding:7px 10px}
+#next .dia{margin-top:4px}
+#next .t{flex:1 1 0;min-width:180px}
+#next b{font-size:.9rem}
+#next small{font-size:.78rem;opacity:.82}
+#next .acts{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:20px}
+#next.low{top:auto!important;bottom:calc(14px + var(--foot,0px));left:50%;transform:translateX(-50%);width:max-content}
+@media (max-width:640px){#next .t{min-width:140px}#next .acts{padding-left:0}}
+
+/* a close-up: hands only, for a moment */
+#closeup{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);border:4px solid var(--ink);border-radius:10px;box-shadow:0 6px 0 var(--shadow);background:#2a1a2e;overflow:hidden;opacity:0;transition:opacity .28s;pointer-events:none!important;z-index:3}
+#closeup.on{opacity:1}
+#closeup[hidden]{display:none}
+#closeup canvas{display:block;width:min(420px,78vw);height:auto;image-rendering:pixelated}
+/* the opening */
+#introSkip{position:absolute;right:12px;top:10px;background:rgba(246,234,208,.9);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 var(--shadow);padding:5px 10px;font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;z-index:6}
+#introSkip kbd{background:var(--ink);color:var(--cream);border-radius:4px;padding:0 5px;margin-right:6px;font:inherit;font-size:.72rem}
+@media (pointer:coarse){#introSkip kbd{display:none}}
+#introSkip[hidden]{display:none}
+#introAsk{position:absolute;inset:0;display:grid;place-items:center;background:rgba(26,18,32,.6);z-index:40}
+#ui.intro > #hud,#ui.intro > #next,#ui.intro > #touch,#ui.intro > #keys{display:none!important}
+#ui.intro{--foot:0px}
+.sheetcard{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:100%;margin:8px 0;background:#fffdf6;border:2px solid var(--ink);border-radius:6px;box-shadow:0 3px 0 var(--shadow);padding:14px 14px 10px;font:inherit;cursor:pointer;text-align:left;background-image:repeating-linear-gradient(#fffdf6,#fffdf6 27px,#dfe6ee 28px)}
+.sheetline{display:block;text-align:center;font-size:2rem;line-height:1.9}
+.sheetline .seg{border-radius:8px;padding:0 4px;transition:background .25s,box-shadow .25s}
+.sheetcard[data-on~="a"] .seg[data-s="a"],.sheetcard[data-on="ab"] .seg[data-s="a"]{background:#ffe08a;box-shadow:0 0 0 2px #d9a441}
+.sheetcard[data-on="b"] .seg[data-s="b"],.sheetcard[data-on="ab"] .seg[data-s="b"]{background:#bfe6d8;box-shadow:0 0 0 2px #3f9a8a}
+.sheetcap{display:block;border-left:6px solid transparent;padding:2px 8px;opacity:.35;transition:opacity .25s}
+.sheetcap small{display:block;font-size:.76rem;opacity:.75}
+.sheetcap[data-c="a"]{border-left-color:#d9a441}.sheetcap[data-c="b"]{border-left-color:#3f9a8a}
+.sheetcard[data-on="a"] .sheetcap[data-c="a"],.sheetcard[data-on="b"] .sheetcap[data-c="b"],.sheetcard[data-on="ab"] .sheetcap{opacity:1}
+.sheethint{display:block;text-align:right;font-size:.72rem;font-weight:700;opacity:.6}
+
+/* an age card: the age is the largest thing on it */
+.agecard{text-align:left}
+.agecard .agenum{display:flex;align-items:baseline;gap:10px;margin:0 0 2px}
+.agecard .agenum small{font-size:1rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.agecard .agenum b{font-size:3.4rem;line-height:1;font-weight:900;color:var(--plum);font-variant-numeric:tabular-nums}
+.agecard h1{font-size:1.3rem;margin:2px 0 8px}
+.agecard p{font-size:1.02rem;line-height:1.45;margin:0 0 6px}
+.agecard .agemove{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px;margin:0 0 8px;background:#bfe0d2}
+@media (max-width:640px){.agecard .agenum b{font-size:2.6rem}.agecard h1{font-size:1.12rem}}
+/* v1.2: "from Daniel's lived years" is said once at the start and in the notebook's Timeline, not on every card; the imagined years keep their label.
+   To restore the label on every card, remove this line. */
+#card .tag.lived{display:none}
+/* the tin game */
+.tin .tin-r{color:#b33a35;font-weight:800}.tin .tin-b{color:#2f5f96;font-weight:800}
+.tin-say{display:flex;gap:8px;align-items:flex-start;min-height:2.7em;margin:6px 0;font-weight:650;line-height:1.3}
+.tin-say b{flex:none;background:var(--plum);color:var(--cream);border:2px solid var(--ink);border-radius:7px;padding:0 8px;font-size:.76rem;line-height:1.5}
+.tin-wrap{display:flex;flex-direction:column;align-items:center;gap:3px;margin:4px 0 8px}
+.tin-dir{display:flex;justify-content:space-between;width:min(100%,300px);font-size:.72rem;font-weight:800;opacity:.7}
+.tin-dir span:first-child{color:#b33a35}.tin-dir span:last-child{color:#2f5f96}
+.tin-board{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(100%,300px);padding:8px;background:#7a5a3a;border:3px solid var(--ink);border-radius:10px;box-shadow:0 4px 0 var(--shadow)}
+.tin-board .cell{aspect-ratio:1;background:#f1e2bd;border:2px solid #5e4226;border-radius:6px;padding:0;display:grid;place-items:center;position:relative;cursor:pointer}
+.tin-board .cell.edge-l{background:#f3d9cf}.tin-board .cell.edge-r{background:#d4e2f1}
+.tin-board .cell i{width:70%;height:70%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:.8rem;color:#fff;border:3px solid var(--ink);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.tin-board .cell.red i{background:#d1493f;border-radius:50%}
+.tin-board .cell.blue i{background:#3d72aa;border-radius:22%}
+.tin-board .cell.cur{outline:3px dashed var(--ink);outline-offset:1px}
+.tin-board .cell.sel{background:#ffe08a;outline:3px solid var(--ink)}
+.tin-board .cell.dest{background:#c9f5e6;outline:3px solid #2c7d7a;animation:tinpulse .8s ease-in-out infinite alternate}
+.tin-board .cell.cue{animation:tinpulse .8s ease-in-out infinite alternate;background:#ffe9a8}
+.tin-board .cell.moved i{animation:tinpop .35s ease-out}
+.tin-board .cell.home i{opacity:.75}
+@keyframes tinpulse{from{box-shadow:0 0 0 0 rgba(44,125,122,.0)}to{box-shadow:0 0 0 5px rgba(44,125,122,.45)}}
+@keyframes tinpop{from{transform:scale(.6)}to{transform:scale(1)}}
+.tin-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.84rem;font-weight:700;min-height:1.6em}
+.tin-keys{font-size:.72rem;font-weight:650;opacity:.7}.tin-keys kbd{background:var(--ink);color:var(--cream);border-radius:4px;padding:0 4px;margin-right:2px;font:inherit}
+@media (pointer:coarse){.tin-keys{display:none}}
+/* the mower, drawn large */
+.mower canvas{display:block;width:100%;max-width:450px;height:auto;image-rendering:pixelated;border:3px solid var(--ink);border-radius:8px;margin:6px 0}
+.mower .opt small{font-weight:600;opacity:.65}
+.sheet kbd,#card .b kbd{background:var(--ink);color:var(--cream);border-radius:4px;padding:0 6px;margin-right:8px;font:inherit;font-size:.8em}
+
+/* v1.2 · the notebook is read in the plain face (the handwriting is kept for the page title and the tabs); headings are heavier */
+.journal .page{font-family:var(--font);font-size:.98rem;line-height:28px;font-weight:550}
+.journal .page h2{font-family:var(--hand);font-weight:800;font-size:1.5rem}
+.journal .h,#device .h{font-weight:900;letter-spacing:.03em}
+.journal .tabs button.opt{margin-top:10px;background:#e6dcc8;font-family:var(--font);font-size:.78rem;font-weight:800}
+.fold{margin:8px 0;border:2px solid rgba(42,26,46,.35);border-radius:8px;padding:2px 8px;background:rgba(255,255,255,.35)}
+.fold>summary{cursor:pointer;font-weight:850;font-size:.9rem;padding:2px 0}
+.fold.in{margin:4px 0 0;font-size:.78rem;border-width:1px}
+.fold.in>summary{font-weight:700;font-size:.76rem}
+.lifeline .pt.lock{opacity:.5}.lifeline .pt .lk{font-size:.9rem}
+.skill h4 b{font-size:1.02rem}.skill p{margin:3px 0}
+.trait small.fine{display:block;font-size:.8rem;opacity:.85;line-height:1.3}
+
+.rec.late{line-height:1.35;padding:5px 0;border-bottom:1px dashed rgba(42,26,46,.18)}
+.rec.late .wh{display:block;font-size:.72rem;font-weight:750;opacity:.6;letter-spacing:.02em}
+.journal .close kbd,.journal .tabs kbd{background:var(--ink);color:var(--cream);border-radius:4px;padding:0 5px;margin-right:6px;font:inherit;font-size:.8em}
+.journal .tabs button{white-space:normal;max-width:96px;line-height:1.15}
+.journal .wallet small,.journal .wallet .fine{line-height:1.3}
+
+/* v1.2 · a caption or a notice that would lie on a marked part of the room (the shelf marks, on a narrow screen) goes to the foot of the screen */
+#ui.keep-low > #caption{top:auto!important;bottom:calc(14px + var(--foot,0px) + var(--low-next,0px))}
+#ui.keep-low > #toasts{top:auto!important;bottom:calc(14px + var(--foot,0px) + var(--low-next,0px) + var(--low-cap,0px))}

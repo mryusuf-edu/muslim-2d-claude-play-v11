@@ -46,8 +46,25 @@
     m.warp(7.5, 10, 1, 1, out, { id: 'out' }); m.grid.rect(7.5 * T, 10 * T, T, T, 0);
     return m;
   }
+  /* v1.2 · Room 4 in Detroit is its own room (the review: "this classroom looks the same as the last one"). A first-grade room:
+     a wooden floor, a story rug with cushions, two low tables, the coat hooks on the LEFT of the back wall, the board on the right.
+     Maple Street keeps the room with rows of desks and its hooks on the right. Spot names are the ones the scenes already use. */
   G.buildDetSchool = function () {
-    const m = classroom('det_school', 'Room 4, Detroit', 'detroit', 62, 'teal', { map: 'det_school', spot: 'door' });
+    const m = new G.GameMap('det_school', 18, 12, { name: 'Room 4, Detroit', outdoor: false, ch: 'detroit', seed: 62, up: 'N' });
+    G.paintRoom(m.pen, { x: 2, y: 3, w: 14, h: 7, floor: 'wood', fo: { cols: ['#d9b27a', '#d2a96e', '#dfba86', '#cba064'], seam: '#a67c48' }, wall: 'teal', dado: '#e9c860', doors: [{ side: 'bottom', at: 5.5, w: 1 }] }, m.rand, m.grid);
+    for (const wx of [3, 12]) { m.pen.r(wx * T, 10 * T + 1, 2 * T, 3, '#bfe3f0').hl(wx * T, 10 * T + 1, 2 * T, '#ffffff'); m.wins.push({ x: wx * T, y: 0, w: 2 * T, h: 0, floorY: 10 * T, face: 'S', up: true }); }
+    for (const x of [2.5, 4.1, 5.7]) m.put('coatrack', x, 4, { dy: -4, solid: false });
+    m.put(G.prop('board', { w: 56 }), 10.2, 2, { id: 'board', dy: -3, solid: false });
+    m.put(G.prop('desk', { items: 'teacher', w: 34 }), 12.6, 4, { id: 'tdesk', dy: 2 });
+    m.put(G.prop('rug', { w: 72, h: 40, a: '#c8413b', b: '#f3ead2', c: '#3d72aa' }), 3, 8, { dy: -2 });
+    m.put('cushions', 3.4, 7, { dy: -2, solid: false }); m.put('cushions', 5.6, 9, { dy: -8, solid: false });
+    m.put('lowtable', 10.6, 7, { id: 'lt1', dy: 0 }); m.put('lowtable', 12.4, 9, { id: 'lt2', dy: -4 });
+    m.put(G.prop('shelf', { w: 28, h: 38, seed: 31 }), 8, 3, { dy: 4 }); m.put(G.prop('pot', { k: 1 }), 15.1, 9, { dy: 2 });
+    m.lamps.push({ x: 9 * T, y: 6 * T, r: 110, col: 'rgba(255,225,170,.9)', always: true, a: .4 });
+    m.spot('door', 7.5, 9, 'up'); m.spot('by_door', 7.3, 8.9, 'up'); m.spot('mid', 7.3, 7.1, 'up');
+    m.spot('hook_e', 2.9, 5, 'up'); m.spot('hook_d', 4.5, 5, 'up'); m.spot('hook_k', 6.1, 5, 'up');
+    m.spot('teacher', 9.4, 5.9, 'left'); m.spot('teacher_board', 11.6, 3.8, 'down');
+    m.warp(7.5, 10, 1, 1, { map: 'det_school', spot: 'door' }, { id: 'out' }); m.grid.rect(7.5 * T, 10 * T, T, T, 0);
     m.warps[0].when = () => false;
     return G.world.add(m);
   };

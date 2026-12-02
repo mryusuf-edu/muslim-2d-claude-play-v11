@@ -4,7 +4,8 @@
   const $ = id => document.getElementById(id);
   const el = G.el;
   const B = $('bubbles'), CH = $('choices'), PR = $('prompt'), TO = $('toasts'), CAP = $('caption'), CARD = $('card'), PANEL = $('panel'), HUD = $('hud'), FADE = $('fade');
-  let bubble = null, choice = null, hudT = 0, keysEl = null, capTimer = null;
+  let bubble = null, choice = null, hudT = 0, keysEl = null, capTimer = null, noteT = 0;
+  const notes = [];
 
   const ui = G.ui = {
     modal() { return !$('device').hidden || !$('pause').hidden || !$('title').hidden || !CARD.hidden || (!PANEL.hidden && PANEL.dataset.modal === '1'); },
@@ -19,7 +20,7 @@
     /* one short line above the speaker's head */
     say(a, text, o) {
       o = o || {};
-      const me = a && a.isPlayer, who = o.who || ui.nameOf(a);
+      const me = a && a.isPlayer, who = o.narr ? '' : (o.who || (me && o.thought ? 'Daniel · thinking' : ui.nameOf(a)));
       // the last thing said to Daniel stays with his choices, so the question is on screen while he answers it
       if (!me && !o.thought && (text || o.ar)) ui.lastLine = { who, text: text || '', ar: o.ar, tr: o.tr };
       else if (me && !o.thought) ui.lastLine = null;
@@ -27,11 +28,12 @@
       ui.clearBubble();
       const sc = G.scene;
       if (sc && !me && !o.auto && !sc.lines++ && G.sfx) G.sfx('talk');
-      const d = el('div', { class: 'bubble' + (me ? ' me' : '') + (o.thought ? ' thought' : '') + (o.weight ? ' weight' : '') });
-      d.append(el('span', { class: 'who', text: who }));
+      const fixed = !!(o.narr || o.vo);   // v1.2: narration and a voice from elsewhere sit in one place at the foot of the screen, not over a head
+      const d = el('div', { class: 'bubble' + (me ? ' me' : '') + (o.thought ? ' thought' : '') + (o.weight ? ' weight' : '') + (o.narr ? ' narr' : '') + (o.vo ? ' vo' : '') + (o.quiet ? ' quiet' : '') });
+      if (who) d.append(el('span', { class: 'who', text: who }));
       const body = el('div');
       let typing = null;
-      if (o.ar) { body.innerHTML = `<span class="arline">${G.ar(o.ar)}</span>` + (o.tr ? `<span class="tr">${G.esc(o.tr)}</span>` : '') + (o.gloss ? `<span class="gloss">${G.esc(o.gloss)}</span>` : '') + (text ? `<div>${G.esc(text)}</div>` : ''); }
+      if (o.ar) { body.innerHTML = (o.note ? `<span class="bnote">${G.esc(o.note)}</span>` : '') + [].concat(o.ar).map(x => `<span class="arline">${G.ar(x)}</span>`).join('') + (o.tr ? `<span class="tr">${G.esc(o.tr)}</span>` : '') + (o.gloss ? `<span class="gloss">${G.esc(o.gloss)}</span>` : '') + (text ? `<div>${G.esc(text)}</div>` : '') + (o.src ? `<span class="bsrc">${G.esc(o.src)}</span>` : ''); }
       else if (text && !o.auto && !(G.opts && G.opts.instant)) {
         // the line is laid out whole and uncovered a little at a time, so the bubble never changes size; E shows the rest at once
         const on = el('span'), off = el('span', { class: 'unseen', text });
@@ -49,20 +51,21 @@
       else body.textContent = text;
       if (!typing) d.classList.add('typed');
       d.append(body);
-      if (!o.auto) d.append(el('span', { class: 'more', text: '▼' }));
-      d.append(el('span', { class: 'tail' }));
+      if (!o.auto) d.append(el('span', { class: 'more', html: '<kbd>E</kbd>▼' }));
+      if (!fixed) d.append(el('span', { class: 'tail' }));
       B.append(d);
       if (a && !me) G.world.focus = a;
       return new Promise(res => {
         const born = performance.now();
         const done = (k) => { ui.clearBubble(); G.logInput(0); if (k && G.sfx) G.sfx('tap'); res(); };
-        bubble = { el: d, a, res: () => { if (performance.now() - born < 180) return; if (d._finish && d._finish()) return; done(true); } };
-        d.addEventListener('click', () => bubble && bubble.el === d && bubble.res());
+        bubble = { el: d, a, fixed, born, auto: !!o.auto, res: () => { if (performance.now() - born < 180) return; if (d._finish && d._finish()) return; done(true); } };
         if (o.auto) G.wait(o.auto).then(() => { if (bubble && bubble.el === d) done(); }, () => { });
         place();
       });
     },
     clearBubble() { if (bubble) { bubble.el.remove(); bubble = null; } },
+    /* v1.2 · a line of the story with no speaker. It stays until the player moves it on. */
+    tell(text, o) { return ui.say(null, text, Object.assign({ narr: true }, o || {})); },
     clearTalk() { ui.clearBubble(); if (choice) { CH.hidden = true; choice = null; } },
     /* Daniel's actual words. options: [{id,t,ar,tr,act,skill}] */
     choose(options, o) {
@@ -100,7 +103,7 @@
         done(op);
       }
       // E or Enter confirms only after a beat, so a player tapping through lines does not answer by accident
-      choice = { key(k) { if (k === 'up') { sel = (sel + options.length - 1) % options.length; mark(); } else if (k === 'down') { sel = (sel + 1) % options.length; mark(); } else if (k === 'act') { if (performance.now() - born > 700) pick(sel); } else if (/^c\d$/.test(k)) { const i = +k[1] - 1; if (i < options.length) pick(i); } } };
+      choice = { key(k) { if (k === 'up') { sel = (sel + options.length - 1) % options.length; mark(); } else if (k === 'down') { sel = (sel + 1) % options.length; mark(); } else if (k === 'act' || k === 'right') { if (performance.now() - born > 700) pick(sel); } else if (/^c\d$/.test(k)) { const i = +k[1] - 1; if (i < options.length) pick(i); } } };
       return pr;
     },
     toast(app, title, html, cls) {
@@ -113,6 +116,23 @@
       while (TO.children.length > 5) TO.firstChild.remove();
       setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 5200);
     },
+    /* v1.2 · one brief confirmation per handoff. People notes, memories kept by a person, keepsakes and places found during one scene
+       are gathered and told once when the scene lets go; the notebook holds the detail. Amounts (Credits, traits, trust, practice) keep their own notice. */
+    note(kind, name, text) {
+      if (G.rehearsal || !G.state || G.replay) return;
+      notes.push({ kind, name, text: text || '', t: performance.now() });
+    },
+    flushNotes() {
+      const q = notes.splice(0); if (!q.length) return;
+      const dev = G.CHAPTERS[G.state.chapter].device === 'journal' ? 'notebook' : 'phone';
+      const keep = q.filter(n => n.kind === 'keep'), ppl = [...new Set(q.filter(n => n.kind === 'people').map(n => n.name))], maps = q.filter(n => n.kind === 'map');
+      if (q.length === 1) { const n = q[0]; return ui.toast(n.kind === 'keep' ? 'wallet' : n.kind === 'map' ? 'map' : 'people', (n.kind === 'keep' ? 'Keepsake · ' : n.kind === 'map' ? 'Map · ' : 'People · ') + n.name, G.esc(n.text), n.kind === 'keep' ? 'up' : ''); }
+      const bits = [];
+      if (ppl.length) bits.push('People: ' + ppl.map(G.esc).join(', '));
+      if (maps.length) bits.push('Map: ' + maps.map(n => G.esc(n.name)).join(', '));
+      if (keep.length) ui.toast('wallet', 'Keepsake · ' + keep.map(n => n.name).join(', '), (keep[0].text ? G.esc(keep[0].text) : '') + (bits.length ? '<br>Also new in the ' + dev + ' · ' + bits.join(' · ') : ''), 'up');
+      else ui.toast(ppl.length ? 'people' : 'map', 'New in the ' + dev, bits.join(' · '));
+    },
     clearCaption() { clearTimeout(capTimer); CAP.hidden = true; ui._cap = null; },
     caption(html, ms) { if (G.replay) { ui._cap = [html, ms]; return; } CAP.innerHTML = html; CAP.hidden = false; clearTimeout(capTimer); capTimer = setTimeout(() => { CAP.hidden = true; }, ms || 5000); },
     fade(on, ms) { if (G.replay) { FADE.style.transitionDuration = '0ms'; FADE.style.opacity = on ? 1 : 0; return Promise.resolve(); } FADE.style.transitionDuration = (ms || 220) + 'ms'; FADE.style.opacity = on ? 1 : 0; return G.wait((ms || 220) + 30); },
@@ -124,7 +144,8 @@
         const s = el('div', { class: 'sheet' }); s.innerHTML = html;
         const row = el('div', { class: 'btns' });
         (buttons || [{ id: 'ok', label: 'Continue' }]).forEach((b, i) => {
-          const bt = el('button', { class: 'b ' + (b.cls || (i ? 'alt' : '')), html: G.esc(b.label) + (b.small ? `<small>${G.esc(b.small)}</small>` : '') });
+          const bt = el('button', { class: 'b ' + (b.cls || (i ? 'alt' : '')), html: (b.kbd ? `<kbd>${G.esc(b.kbd)}</kbd>` : '') + G.esc(b.label) + (b.small ? `<small>${G.esc(b.small)}</small>` : '') });
+          if (b.key) { const off = G.input.on(k => { if (k === b.key && !CARD.hidden && bt.isConnected) { off(); G.input.clear(); bt.click(); } else if (!bt.isConnected) off(); }); }
           bt.addEventListener('click', () => { CARD.hidden = true; G.input.clear(); if (G.sfx && G.state) G.sfx('tap'); if (G.busy) G.logInput({ t: 'k', id: b.id }); res(b.id); });
           row.append(bt);
         });
@@ -175,6 +196,7 @@
         PR.hidden = false; PR.style.left = G.clamp(s.x, 80, innerWidth - 80) + 'px'; PR.style.top = Math.max(40, s.y) + 'px';
       } else PR.hidden = true;
       hudT -= dt; if (hudT <= 0) { hudT = .3; ui.hud(); }
+      noteT -= dt; if (noteT <= 0) { noteT = .25; if (notes.length && (!G.busy || performance.now() - notes[0].t > 9000)) ui.flushNotes(); }
     },
     hud() {
       const s = G.state; if (!s || !$('title').hidden) { HUD.innerHTML = ''; return; }
@@ -184,7 +206,7 @@
       const dayLine = s.chapter === 'egypt' ? `Day ${s.clock.day} · ${G.WEEK[(s.clock.day - 1) % 7]} · ${G.fmtTime(min)}` : `${G.seasonLine ? G.seasonLine() : ''}Age ${s.age != null ? s.age : c.age} · ${G.fmtTime(min)}`;
       const pr = G.prayerHud ? G.prayerHud() : '';
       const un = Object.values(s.unread).some(Boolean);
-      const dev = c.device === 'journal' ? 'Journal' : 'Phone', go = !!(G.guide && !G.busy && s.settings.markers !== false && G.guide.phoneStep());
+      const dev = c.device === 'journal' ? 'Notebook' : 'Phone', go = !!(G.guide && !G.busy && s.settings.markers !== false && G.guide.phoneStep());
       const html = `<div class="chip"><span class="sun" style="background:${sunCol};box-shadow:0 0 0 4px ${sky}"></span><span>${G.esc((G.world.map && G.world.map.name) || c.place)}<small>${dayLine}</small>${pr ? `<small class="prayer">${pr}</small>` : ''}</span></div>
         <div class="right">${s.chapter !== 'detroit' || s.money.credits ? `<div class="chip" title="Credits"><span class="coin"></span>${s.money.credits}</div>` : ''}
         <button class="btn${go ? ' go' : ''}" id="hudDev"><kbd>J</kbd>${dev}${go ? '<span class="dia"></span>' : un ? '<span class="dot"></span>' : ''}</button><button class="btn" id="hudPause"><kbd>P</kbd></button></div>`;
@@ -193,10 +215,10 @@
   };
 
   function place() {
-    if (!bubble) return;
+    if (!bubble || bubble.fixed) return;
     const a = bubble.a, d = bubble.el;
     let x = innerWidth / 2, y = innerHeight * .4;
-    if (a) { const s = G.world.toScreen(a.x, a.y - (a.look && a.look.size === 'child' ? 24 : 31) - (a.carry ? 14 : 0)); x = s.x; y = s.y - 8; }
+    if (a) { const s = G.world.toScreen(a.x, a.y - (a.look ? G.lookH(a.look) + 5 : 31) - (a.carry && G.carryHigh(a) ? 14 : 0)); x = s.x; y = s.y - 8; }
     const w = d.offsetWidth / 2 + 8;
     d.style.left = G.clamp(x, w, innerWidth - w) + 'px';
     d.style.top = Math.max(d.offsetHeight + 54, y) + 'px';
@@ -206,13 +228,19 @@
     if (!$('pause').hidden) { if (k === 'pause' || k === 'back') { G.pauseMenu(); G.input.clear(); } return; }
     if (k === 'pause' && G.pauseMenu && $('title').hidden && CARD.hidden && $('device').hidden && ui.talking()) { G.pauseMenu(); G.input.clear(); return; }
     if (choice) { choice.key(k); G.input.clear(); return; }
-    if (bubble && (k === 'act')) { bubble.res(); G.input.clear(); return; }
+    if (bubble && !bubble.auto && (k === 'act' || (G.input.MOVE.includes(k) && performance.now() - bubble.born > 420))) { bubble.res(); G.input.clear(); return; }
     if (!$('card').hidden && k === 'act') { const b = CARD.querySelector('button.b'); if (b && document.activeElement && document.activeElement.classList.contains('b')) { /* native click via Enter */ } }
-    if (k === 'phone' && G.device && !G.busy && $('title').hidden && CARD.hidden && $('pause').hidden) { G.device.toggle(); G.input.clear(); }
+    if (k === 'phone' && G.device && (!G.busy || G.device.isOpen()) && $('title').hidden && CARD.hidden && $('pause').hidden) { G.device.toggle(); G.input.clear(); }
     if ((k === 'back') && G.device && !$('device').hidden) { G.device.close(); G.input.clear(); return; }
     if ((k === 'pause' || k === 'back') && G.pauseMenu && $('title').hidden && CARD.hidden && $('device').hidden && !ui.talking()) { G.pauseMenu(); G.input.clear(); }
   });
 
+  /* v1.2 · a click or a tap anywhere on the scene moves a line on; buttons, the notebook, menus and choices keep their own clicks */
+  document.addEventListener('pointerdown', e => {
+    if (!bubble || bubble.auto || choice || ui.modal()) return;
+    const t = e.target; if (t && t.closest && t.closest('button, a, input, #hud, #next, #choices, #panel, #device, #card, #pause, #title, #touch, #options, #qa, #qatools, #introSkip, #introAsk')) return;
+    bubble.res();
+  });
   /* the prompt is a button too: a click or tap on it is the same as E */
   PR.addEventListener('pointerdown', e => { e.preventDefault(); G.input.press('act'); setTimeout(() => G.input.release('act'), 80); });
   /* touch controls */

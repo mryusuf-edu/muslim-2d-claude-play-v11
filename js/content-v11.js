@@ -48,7 +48,7 @@
       think: 'Eli. Eleven years.',
       learn2: 'He still has the tin from the game they played in fifth grade.',
       remembers2: 'He wrote when he heard Daniel was graduating.',
-      event2: 'A postcard from Eli came with the graduation programme. He still has the tin.'
+      event2: 'A postcard from Eli came with the graduation program. He still has the tin.'
     },
     cam: {
       _about: 'Cedar Bluff, ages 20 and 22. The story record documents a racial incident on campus, a divided campus and a particular friendship. It does not record what was said or done, or the friend’s words. Cam’s account below describes only the lunch table, and is written for the game.',
@@ -79,17 +79,17 @@
       event: 'Thursday at the old table. Cam told me how it was from his side of it.',
       lead: 'Thursday. Cam is at the old table on the terrace.',
       wave: 'Daniel! Over here.',
-      leadGrad: 'Cam is by the seats, holding a programme in the air.',
+      leadGrad: 'Cam is by the seats, holding a program in the air.',
       gMsg: 'You saved me a chair that Thursday. I haven’t forgotten.',
       gHeard: 'Every Thursday for two years. You never once made me late.',
       gChair: 'I saw you at our table that day. I should have walked over.',
       gPlain: 'Nine minutes till they call the Ds. Old habits.',
-      gSeat: 'Row four. I put my programme on the seat next to mine.',
-      rSit: 'Then that’s where I’m sitting when they have called my name.', rTwo: 'Did they give you two programmes by mistake?',
+      gSeat: 'Row four. I put my program on the seat next to mine.',
+      rSit: 'Then that’s where I’m sitting when they have called my name.', rTwo: 'Did they give you two programs by mistake?',
       bSit: 'It’ll be there.', bTwo: 'I asked for two. First time I’ve done it on purpose.',
       gAfter: 'Missouri. Write when you have an address.',
-      remGrad: 'At graduation he kept the seat beside his with a programme.',
-      spokeGrad: 'At graduation Cam had kept the seat beside his with a programme, the way he once kept a chair on the terrace.'
+      remGrad: 'At graduation he kept the seat beside his with a program.',
+      spokeGrad: 'At graduation Cam had kept the seat beside his with a program, the way he once kept a chair on the terrace.'
     },
     thread: {
       _about: 'Bellwether, age 22. The search itself is from the story record (a library book, Malcolm X’s account of Hajj, a translation, a notebook, a number kept before it was called). These connecting lines are written for the game.',
@@ -203,7 +203,7 @@
     await say(mom, E.mom);
     await G.fxFly('paper', mom, pl, 560);
     const lines = [E.card]; if (f.eliWalk) lines.push(E.cardVan); if (L.hasItem('cap')) lines.push(E.cardCap);
-    await ui.ask(`<div class="step">${G.esc(E.cardTitle)}</div><div class="teach" style="font-family:var(--hand);font-size:1.12em;line-height:1.5">${lines.map(G.esc).join('<br>')}</div><div class="fine">Written for the game. Eli is the friend from fifth grade.</div>`, [{ t: 'Put it inside the programme' }]);
+    await ui.ask(`<div class="step">${G.esc(E.cardTitle)}</div><div class="teach" style="font-family:var(--hand);font-size:1.12em;line-height:1.5">${lines.map(G.esc).join('<br>')}</div><div class="fine">Written for the game. Eli is the friend from fifth grade.</div>`, [{ t: 'Put it inside the program' }]);
     ui.closePanel();
     f.eliCard = true; L.item('eliCard');
     await think(E.think, 2000);
@@ -228,7 +228,9 @@
   V.camThursday = async function (a) {
     const f = F(), C = X.cam, c = W.maps.uni_campus, bag = c.spots['@cambag'];
     a.faceTo(pl);
-    await say(a, f.campusMemory === 'message' ? C.openMsg : C.openChair);
+    const U = G.V12.uni;   // v1.2: he answers what Daniel actually wrote, or what he actually did
+    await say(a, f.campusMemory === 'message' ? (f.campusWords === 'skin' ? U.camWroteSkin : f.campusWords === 'diff' ? U.camWroteDiff : C.openMsg) : U.camHeardSat);
+    if (f.campusMemory !== 'message' && !f.camSatKnown) { f.camSatKnown = true; L.remembers('cam', 'chair2', U.remSat); L.trust('cam', 2, 'He heard that Daniel had kept their table'); }
     const r0 = await choose([{ id: 'seat', t: C.qSeat }, { id: 'bag', t: C.qBag }]);
     await say(a, r0.id === 'seat' ? C.aSeat : C.aBag);
     if (bag) bag.hidden = true;
@@ -243,6 +245,7 @@
     await say(a, C.q);
     const r3 = await choose([{ id: 'saw', t: C.rSaw }, { id: 'afraid', t: C.rAfraid }]);
     await say(a, r3.id === 'saw' ? C.bSaw : C.bAfraid);
+    if (f.camNext) await say(a, f.camNext === 'say' ? U.camHoldSay : U.camHoldSit);
     await say(a, C.close);
     const heard = r1.id === 'listen' && r2.id === 'go';
     f.camHeard = r1.id; f.camSaid = r3.id; f.camThursday = 'done';
@@ -345,7 +348,7 @@
     keepNone: 'Not found yet. Something here can still be kept.',
     keepToast: 'Pocket → Keepsakes',
     names: { letter: 'Miss Hale’s letter', star: 'A gold star sticker', slip: 'Eli’s invitation slip', tin: 'The tin game', cap: 'A bottle cap with Maple Street inside' },
-    wheres: { letter: 'Room 4, from Miss Hale', star: 'Room 4, from the boy with the stuck zipper', slip: 'fifth grade, at the coat hooks', tin: 'Eli’s last afternoon on the street', cap: 'the shoebox at Eli’s house' }
+    wheres: { letter: 'Room 4, from Miss Hale', star: 'Room 4, from Andre', slip: 'fifth grade, at the coat hooks', tin: 'Eli’s last afternoon on the street', cap: 'the shoebox at Eli’s house' }
   };
   /* ================= found by the v1.1 test lap ================= */
   X.lap = {
@@ -357,7 +360,7 @@
   V.keep = function (id) {
     if (L.hasItem(id)) return false;
     L.item(id); const K = X.kid, row = KEEP.find(r => r[2].includes(id)), got = row ? row[2].filter(k => L.hasItem(k)).length : 0;
-    ui.toast('wallet', 'Keepsake · ' + K.names[id], row ? G.esc(row[1]) + ' · ' + got + ' of ' + row[2].length + ' kept · ' + K.keepToast : '', 'up');
+    ui.note('keep', K.names[id], row ? row[1] + ' · ' + got + ' of ' + row[2].length + ' kept · ' + K.keepToast : '');
     L.mark('wallet'); return true;
   };
   /* the Keepsakes list on the Pocket page (and the phone's Wallet): only the places Daniel has played */
@@ -369,7 +372,7 @@
       h += `<div class="rec"><b>${G.esc(name)}</b> · ${got} of ${ids.length} kept</div>`;
       for (const k of ids) h += L.hasItem(k) ? `<div class="rec keep">◆ ${G.esc(K.names[k])}<span class="when">${G.esc(K.wheres[k])}</span></div>` : `<div class="rec keep none">◇ ${G.esc(K.keepNone)}</div>`;
     }
-    return h ? `<div class="h">${G.esc(K.keepTitle)}</div>` + h : '';
+    return h ? `<div class="h">${G.esc(G.V12 && G.V12.pages ? G.V12.pages.kept : K.keepTitle)}</div>` + h : '';
   };
   V.riverMark = function (id) { if (id === 'four') V.gain('observation', 1, X.kid.markFour, 'four'); else if (id === 'how') V.gain('learning', 1, X.kid.markHow, 'how'); };
   V.zipperStar = async function (a) { ui.caption(X.kid.star, 3600); await G.fxFly('paper', a, pl, 480); V.keep('star'); L.event('memory', X.kid.starEvent, {}); };

@@ -1,6 +1,6 @@
 'use strict';
 /* MUSLIM · Daniel's Life · Claude 01 — core helpers, input, clock */
-const G = window.G = { VERSION: 'claude-08.0', BUILD: 'v1.1', T: 16 };
+const G = window.G = { VERSION: 'claude-08.0', BUILD: 'v1.2', T: 16 };
 /* v1.1: leaving a life (to the title, or into another life) raises G.epoch; anything a scene was waiting on then ends that scene quietly.
    G.replay is set while a scene saved part-way is being brought back to its unanswered choice: waits, lines and walks are instant. */
 G.epoch = 0; G.replay = null;

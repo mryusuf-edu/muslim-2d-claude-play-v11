@@ -13,7 +13,7 @@
 
   X.skills = {
     _about: 'Interface wording for practice marks and ranks. Game feedback on practical tasks only: nothing here measures worship, character or faith.',
-    ranks: ['New to it', 'Practised', 'Reliable', 'Trusted with it'],
+    ranks: ['New to it', 'Practiced', 'Reliable', 'Trusted with it'],
     intro: 'A practice mark comes from doing a practical thing once. Marks add up to a rank; a rank opens something to do.',
     opens: { craftsmanship: 'the repair bench inside Green Door Books, Bellwether', observation: 'spotting the book on the wrong shelf inside Green Door Books, Bellwether', communication: 'asking Nell at Green Door Books what people ask for', learning: '' },
     none: 'No practice yet.'
@@ -62,7 +62,8 @@
     if (quiet) return true;
     const after = V.rank(k), d = G.SKILLS[k], nx = after + 1 < NEED.length ? NEED[after + 1] - sk.xp[k] : 0, op = X.skills.opens[k];
     G.fxText('+' + n + ' ' + d.name, pl, d.col);
-    let more = after > before ? `<br><b>${d.name} is now “${X.skills.ranks[after]}”.</b>${after === 1 && op ? ' It opens ' + G.esc(op) + '.' : ''}` : nx ? `<br>${nx} more to “${X.skills.ranks[after + 1]}”` : '';
+    const there = !!(S().flags.played_bellwether || S().flags.given_bellwether);
+    let more = after > before ? `<br><b>${d.name} is now “${X.skills.ranks[after]}”.</b>${after === 1 && op && there ? ' It opens ' + G.esc(op) + '.' : ''}` : nx ? `<br>${nx} more to “${X.skills.ranks[after + 1]}”` : '';
     ui.toast('skills', 'Practice · ' + d.name + ' +' + n, G.esc(why) + more, 'up');
     L.event('skill', d.name + ' practice +' + n + ': ' + why + '.', { skill: k });
     L.mark('skills'); G.saveSoon(); return true;
@@ -90,7 +91,8 @@
     const sk = S().skills, x = V.marks(k), r = V.rank(k), d = G.SKILLS[k], last = r + 1 >= NEED.length, lo = NEED[r], hi = last ? NEED[r] : NEED[r + 1];
     const log = (sk.xplog || []).filter(e => e.skill === k), op = X.skills.opens[k];
     let h = `<div class="prac"><div class="pr-top"><b>Practice: ${G.esc(X.skills.ranks[r])}</b><span>${x} mark${x === 1 ? '' : 's'}${last ? '' : ' · ' + (hi - x) + ' more to “' + G.esc(X.skills.ranks[r + 1]) + '”'}</span></div><div class="meter prac"><i style="width:${last ? 100 : Math.round((x - lo) / (hi - lo) * 100)}%;background:${d.col}"></i></div>`;
-    if (op) h += `<p class="fine">${r >= 1 ? '◆ Opened: ' : '◇ “Practised” opens: '}${G.esc(op)}.</p>`;
+    const there = !!(S().flags.played_bellwether || S().flags.given_bellwether);   // v1.2: a place and its people are named only once Daniel has been there
+    if (op) h += `<p class="fine">${there ? (r >= 1 ? '◆ Opened: ' : '◇ “Practiced” opens: ') + G.esc(op) + '.' : '◇ ' + G.esc(G.V12.pages.opensLater)}</p>`;
     for (const e of log.slice(-4).reverse()) h += `<p class="fine">+${e.n} · ${e.at ? when(e.at) : 'before this version'} · ${G.esc(e.why)}</p>`;
     if (!log.length) h += `<p class="fine">${G.esc(X.skills.none)}</p>`;
     return h + '</div>';

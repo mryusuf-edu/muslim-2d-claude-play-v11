@@ -195,7 +195,7 @@
 
   const dan = o => Object.assign({ skin: 3, hair: { c: '#241a1c', style: 'curly' }, top: { t: 'shirt', c: '#e0a62e' }, bottom: '#3a5a7c' }, o);
   Object.assign(G.looks, {
-    danielKid: mk('danielKid', dan({ size: 'child', shoes: '#f1ece0', bag: '#2c7d7a' })),
+    danielKid: mk('danielKid', dan({ size: 'kid', shoes: '#f1ece0', bag: '#2c7d7a' })),
     danielTeen: mk('danielTeen', dan({ size: 'teen', shoes: '#f1ece0', bag: '#2c7d7a' })),
     ruth: mk('ruth', { skin: 3, hair: { c: '#2a1c1a', style: 'long' }, top: { t: 'robe', c: '#8a5a7a' }, vest: '#e9dcc0', shoes: '#4a3328' }),
     ruth50: mk('ruth50', { skin: 3, hair: { c: '#77706c', style: 'long' }, top: { t: 'robe', c: '#5a6f8a' }, vest: '#e9dcc0', shoes: '#4a3328' }),

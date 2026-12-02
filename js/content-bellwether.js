@@ -7,9 +7,10 @@
   const S = () => G.state, F = () => G.state.flags, now = () => G.state.clock.min, day = () => G.state.clock.day, act = () => G.state.bw.act;
   const think = (t, ms) => say(pl, t, { thought: true, auto: ms });
   const B = G.bw = { act };
+  const X = () => G.V12.whitlow;   // v1.2: Mr. Whitlow's lines, the cart and the payday are worded in js/content-v12.js
 
   Object.assign(G.PEOPLE, {
-    ellis: { name: 'Ellis', full: 'Ellis, neighbour on Linden Street', look: 'ellis', where: 'Linden Street' },
+    ellis: { name: 'Ellis', full: 'Ellis, neighbor on Linden Street', look: 'ellis', where: 'Linden Street' },
     whitlow: { name: 'Mr. Whitlow', full: 'Mr. Whitlow, librarian', look: 'whitlow', where: 'The public library' },
     amos: { name: 'Amos', full: 'Amos, bookseller', look: 'amos', where: 'Green Door Books' },
     sal: { name: 'Sal', full: 'Sal, grocer', look: 'sal', where: 'The corner market' },
@@ -96,12 +97,12 @@
   const look = dirs => async (a, c) => { for (const d of dirs) { a.dir = d; await c.wait(1900 + Math.random() * 1400); } };
 
   N.def('whitlow', { look: 'whitlow', map: 'bw_library', spot: 'whitlow', unknown: 'The librarian', act: a => whitlowTalk(a),
-    routine: daily([{ a: [3], from: 880, to: 1000, map: 'bw_library', spot: 'host', idle: look(['right', 'down']) }, { a: [1, 3], from: 540, to: 1140, map: 'bw_library', spot: 'whitlow', idle: look(['down', 'left', 'down', 'right']) }, { a: [2], from: 600, to: 660, map: 'bw_street', spot: 'slot', idle: look(['up', 'down']) }]) });
+    routine: daily([{ a: [3], from: 880, to: 1000, map: 'bw_library', spot: 'host', idle: look(['right', 'down']) }, { a: [1, 3], from: 540, to: 1140, map: 'bw_library', spot: 'whitlow', idle: look(['down', 'left', 'down', 'right']) }, { a: [1], from: 0, to: 1440, map: 'bw_library', spot: 'whitlow', when: () => B.lateDesk(), idle: look(['down', 'left', 'down', 'right']) }, { a: [2], from: 600, to: 660, map: 'bw_street', spot: 'slot', idle: look(['up', 'down']) }]) });
   N.def('amos', { look: 'amos', map: 'bw_street', spot: 'amos', unknown: 'The bookseller', act: a => amosTalk(a),
     routine: daily([{ a: [3], from: 890, to: 995, map: 'bw_library', spot: 'seat_b2', sit: 'up' }, { a: [1, 3], from: 600, to: 1050, map: 'bw_street', spot: 'amos', idle: look(['down', 'left', 'down']) }, { a: [2], from: 660, to: 990, map: 'bw_street', spot: 'amos_door', idle: look(['down', 'right']) }]) });
   N.def('sal', { look: 'sal', map: 'bw_street', spot: 'sal', unknown: 'The grocer', act: a => salTalk(a),
     routine: daily([{ from: 420, to: 1230, map: 'bw_street', spot: 'sal', idle: async (a, c) => { await c.wait(5200); await c.walk('sal2'); a.dir = 'left'; await c.wait(3800); await c.walk('sal'); a.dir = 'down'; } }]) });
-  N.def('ellis', { look: 'ellis', map: 'bw_street', spot: 'ellis', unknown: 'A neighbour', act: a => ellisTalk(a),
+  N.def('ellis', { look: 'ellis', map: 'bw_street', spot: 'ellis', unknown: 'A neighbor', act: a => ellisTalk(a),
     routine: daily([{ a: [1, 3], from: 900, to: 1125, map: 'bw_street', spot: 'ellis', idle: async (a, c) => {
       if (F().ellisRepair !== 'fixed') { a.dir = 'left'; await c.wait(2600); a.dir = 'down'; await c.wait(2200); return; }
       B.mowing = true; await c.walk('mow_a'); await c.wait(500); await c.walk('mow_b'); B.mowing = false; a.dir = 'down'; await c.wait(4200);
@@ -134,6 +135,7 @@
     for (const x of st.strips) x.hidden = f.ellisRepair !== 'fixed';
     const mw = e(st, 'mower'); mw.hidden = !!f.ellisContribution; if (!B.mowing) { mw.x = Math.round(9.4 * T); mw.y = 24 * T + 2 - mw.h; mw.base = mw.y + mw.h; }
     show(ap, 'box1', a === 1 && !f.unpacked); show(ap, 'box3', a === 1); show(ap, 'box2', a < 3);
+    if (e(st, 'lastbox')) e(st, 'lastbox').hidden = !(a === 1 && f.boxUp === false && !f.boxDown);
     ap.setSprite(e(ap, 'hall'), G.prop('halltable', { keys: true, item: a === 3 && !f.programRead ? 'program' : null }));
     lib.setSprite(e(lib, 'cart'), G.prop('cart', { n: cartLeft() }));
     pl.carry = null; hold();
@@ -153,12 +155,16 @@
     for (const id of CAST) N.start(id);
     if (o.load && s.map && W.maps[s.map] && W.maps[s.map].ch === 'bellwether' && s.pos && s.pos.x) await W.go(s.map, s.pos, { nofade: true });
     else await W.go('bw_street', 'arrive', { nofade: true });
-    if (first) pl.carry = G.prop('boxes', { n: 1 });
+    // v1.2: the last box waits on the sidewalk and is picked up (boxUp false → true). A life saved by v1.1 before the box was set down still has it in his arms.
+    if (first) { s.flags.boxUp = false; pl.place(W.maps.bw_street.spots.arrive12); W.snapCam(); }
+    G.bwDress();
+    if (s.bw.act === 1 && !s.flags.boxDown && s.flags.boxUp !== false) pl.carry = G.prop('boxes', { n: 1 });
     await ui.fade(false, 500);
     if (!s.flags.bwCard1) {
       s.flags.bwCard1 = true;
-      await G.chapterCard('bellwether', 'After graduation. A first apartment at 214 Linden Street, the last box in his arms, and no job yet.', `<div class="cols"><div class="box"><h3>${s.flags.given_university ? '<span class="tag given">given</span>' : '<span class="tag earned">earned</span>'} Daniel arrives with</h3><ul><li>${s.flags.given_university ? 'His history to 22, in the phone and the old notebook' : 'Everything he has lived so far, in the phone and the old notebook'}</li><li>${s.money.credits} Credits</li></ul></div><div class="box"><h3><span class="tag earned">earned</span> From here</h3><ul><li>Everything in Bellwether is played: the work, the reading, the question, and what he does with the answer.</li></ul></div></div><p class="fine">Three seasons: this autumn at 22, a spring at 23, and a year on at 24. You choose when to turn the page.</p>`);
-      ui.keys('<kbd>Arrows</kbd> or <kbd>WASD</kbd> walk · <kbd>E</kbd> talk or use · <kbd>J</kbd> phone · <kbd>P</kbd> pause', 12000);
+      const Hb = G.V12.bw;
+      await G.v12.ageCard({ age: 22, from: s.entry === 'bellwether' ? null : 22, move: s.entry !== 'bellwether', place: 'Linden Street, Bellwether', text: Hb.age22, extra: `<p>${G.esc(Hb.credits)} <b>${s.money.credits}</b>.</p>${s.flags.given_university ? `<p class="fine"><span class="tag given">given</span> ${G.esc(Hb.givenLine)}</p>` : ''}<p class="fine">${G.esc(Hb.seasons)}</p>` });
+      G.v12.keys('phone');
     }
   };
   B.openItems = function () {
@@ -258,43 +264,65 @@
   const BOOKS = ['diamond', 'circle', 'square', 'triangle', 'square'], BOOKCOL = ['#8a5a4a', '#5a7a5a', '#4a5a7a', '#9a8450', '#6a6a8a'];
   const job = () => S().jobs.library || (S().jobs.library = { title: 'Shelving at the public library', employer: 'Mr. Whitlow', wage: 14, placed: 0, slips: 0, holding: null });
   B.job = job;
-  const libOpenForShift = () => OPEN.library() || (S().jobs.library && S().jobs.library.accepted && !S().jobs.library.done);
-  B.libOpen = libOpenForShift;
+  /* v1.2 · the first payday. In v1.0 and v1.1 the library stayed open after seven for an unfinished shift while Mr. Whitlow went home,
+     so a late cart ended in an empty room with a task that pointed nowhere. Now:
+     - the library shuts at seven. After that its door opens only to someone carrying one of its books back;
+     - Mr. Whitlow keeps his desk past seven for as long as Daniel is inside with a shift that is not settled. Once Daniel has left
+       after hours he has gone home (flags.whitlowGone) until nine;
+     - a cart book cannot be carried out of the door. The cart itself is part of the saved life and keeps through any night. */
+  const carrying = () => { const j = S().jobs.library; return !!(j && j.holding != null); };
+  const shiftOwed = () => { const j = S().jobs.library; return !!(j && j.accepted && !j.done); };
+  const inLib = () => !!W.map && W.map.id === 'bw_library';
+  const libOpenForShift = () => OPEN.library() || carrying();
+  B.libOpen = libOpenForShift; B.shiftOwed = shiftOwed; B.carrying = carrying;
+  B.lateDesk = () => act() === 1 && shiftOwed() && inLib() && !F().whitlowGone && !OPEN.library();
+  B.whitlowIn = () => { const w = W.actor('whitlow'); return !!w && w.map === 'bw_library'; };
+  G.tickFns.push(function () {
+    const s = S(); if (!s || s.chapter !== 'bellwether' || s.back || G.busy || !W.map) return;
+    const f = s.flags;
+    if (OPEN.library()) { if (f.whitlowGone) f.whitlowGone = false; }
+    else if (!inLib() && !f.whitlowGone) f.whitlowGone = true;
+  });
+  G.trig('whitlow_seven', () => B.lateDesk() && F().whitlowSeven !== day() && (() => { const w = W.actor('whitlow'); return w && W.here(w) && !w.moving; })(), async () => {
+    const a = N.take('whitlow'), j = job(); F().whitlowSeven = day(); a.faceTo(pl);
+    await say(a, j.placed >= BOOKS.length && j.holding == null ? X().sevenDone : X().sevenWork);
+    N.release('whitlow');
+  }, { ch: 'bellwether' });
+  const waitNine = () => B.waitFor(540, { today: X().waitToday, tomorrow: X().waitTomorrow, capToday: X().capToday, capTomorrow: X().capTomorrow });
   async function cartAct() {
     const j = job(), lib = W.maps.bw_library;
-    if (!j.accepted) { await think('A cart of returns. Each spine has a small coloured mark.'); return; }
-    if (j.holding != null) { await think('One at a time.', 1200); return; }
-    if (j.placed >= BOOKS.length) { await think(j.done ? 'Empty. Five books home.' : 'The cart is empty. Mr. Whitlow checks the shelves before he pays.'); return; }
+    if (!j.accepted) { await think(X().cartLook); return; }
+    if (j.holding != null) { await think(X().cartOne, 1500); return; }
+    if (j.placed >= BOOKS.length) { await think(j.done ? X().cartDone : X().cartOwed); return; }
     j.holding = j.placed; hold(); lib.setSprite(lib.spots['@cart'], G.prop('cart', { n: cartLeft() }));
-    const M = G.MARKS[BOOKS[j.holding]];
-    ui.caption(`<span style="color:${M.col}">${M.glyph}</span> on the spine.<small>Carry it to the shelf with the same mark.</small>`, 3200);
+    // v1.2: no caption here. The task line names the mark and the book in his hands shows it; on a narrow screen the caption lay across two of the shelf marks.
   }
   async function shelfAct(k) {
     const j = job(), M = G.MARKS[k], lib = W.maps.bw_library, w = W.actor('whitlow');
     if (j.holding == null) {
       if (k === 'square' && j.sawMisfiled && !j.found) return misfiled();
-      await think(M.name + '. ' + ({ diamond: 'Biographies and letters, spine after spine.', square: 'Wars, treaties, towns.', circle: 'Birds, rivers, weather.', triangle: 'Grammars and dictionaries. One shelf is all Arabic.' })[k]); return;
+      await think(X().shelves[k]); return;
     }
     const want = j.holding === 'misfiled' ? 'diamond' : BOOKS[j.holding];
     if (k !== want) {
       j.slips++; pl.hop = 1;
-      if (w && W.here(w) && !j.toldMarks) { j.toldMarks = true; N.take('whitlow'); w.faceTo(pl); await say(w, 'Not that shelf. Look at the mark again.'); N.release('whitlow'); }
-      else await think('The mark above this shelf is different.', 1500);
+      if (w && W.here(w) && !j.toldMarks) { j.toldMarks = true; N.take('whitlow'); w.faceTo(pl); await say(w, X().wrong); N.release('whitlow'); }
+      else await think(X().shelfWrong, 1900);
       return;
     }
     pl.carry = null; pl.hop = 1;
-    if (j.holding === 'misfiled') { j.fixed = true; j.holding = null; await think('Lives & Letters. Back where someone can find it.'); return; }
-    j.placed++; j.holding = null; lib.setSprite(lib.spots['@cart'], G.prop('cart', { n: cartLeft() })); G.saveSoon();
+    if (j.holding === 'misfiled') { j.fixed = true; j.holding = null; await think(X().shelfHome); return; }
+    j.placed++; j.holding = null; if (j.placed >= BOOKS.length) j.placedDay = day(); lib.setSprite(lib.spots['@cart'], G.prop('cart', { n: cartLeft() })); G.saveSoon();
     if (k === 'square' && !j.sawMisfiled) { j.sawMisfiled = true; await misfiled(); }
-    if (j.placed >= BOOKS.length && !j.told) { j.told = true; await think('That is the cart. Mr. Whitlow checks before he pays.'); }
+    if (j.placed >= BOOKS.length && !j.told) { j.told = true; await think(B.whitlowIn() ? X().last : X().lastGone); }
   }
   async function misfiled() {
     const j = job();
-    await think('One spine among the squares has a red diamond.');
-    const r = await choose([{ id: 'pull', t: 'Pull it out', act: true }, { id: 'leave', t: 'Leave it where it is', act: true }]);
+    await think(X().odd);
+    const r = await choose([{ id: 'pull', t: X().oddTake, act: true }, { id: 'leave', t: X().oddLeave, act: true }]);
     if (r.id !== 'pull') return;
     j.found = true; j.holding = 'misfiled'; hold();
-    ui.caption('<i>The Autobiography of Malcolm X.</i><small>The date slip was last stamped in March. It belongs under the red diamond.</small>', 5200);
+    await think(X().oddIs);
   }
   async function whitlowTalk(a) {
     a = N.take('whitlow'); a.faceTo(pl);
@@ -316,60 +344,67 @@
         }
         await say(a, 'Thursdays, if you want the cart again.'); return;
       }
-      // ---- autumn ----
+      // ---- autumn ---- (v1.2: worded in G.V12.whitlow; the check is walked; the lines for after seven are new)
+      const H = X(), after = !OPEN.library();
       if (!j.offered) {
-        await say(a, first ? 'Good afternoon. You have the look of a man with boxes waiting at home.' : 'Back again.');
-        const r0 = await choose([{ id: 'name', t: 'I just moved into 214. I’m Daniel.' }, { id: 'work', t: 'Is the library hiring?' }]);
-        await say(a, r0.id === 'work' ? 'Whitlow. As it happens, it is.' : 'Whitlow. I keep this room.');
-        await say(a, 'One cart of returns, shelved by the marks. Fourteen Credits when the cart is empty and I have checked the shelves.');
+        await say(a, first ? H.hello : H.helloAgain);
+        const o0 = [{ id: 'name', t: H.qName }, { id: 'work', t: H.qWork }]; if (f.pryceLead) o0.push({ id: 'pryce', t: H.qPryce });
+        const r0 = await choose(o0);
+        await say(a, r0.id === 'work' ? H.aWork : r0.id === 'pryce' ? H.aPryce : H.aName);
+        await say(a, H.offer); await say(a, H.offer2);
         j.offered = true; j.offeredAt = L.stamp(); L.mark('wallet');
-      } else if (!j.accepted) await say(a, 'The cart has kept. Fourteen Credits, when it is empty and checked.');
+      } else if (!j.accepted) { if (j.declined) await say(a, H.declinedBack); await say(a, H.offerAgain); }
       if (!j.accepted) {
         for (; ;) {
-          const r = await choose([{ id: 'yes', t: 'I’ll take it.' }, { id: 'how', t: 'How do the marks work?' }, { id: 'no', t: 'Not today, thank you.' }]);
-          if (r.id === 'how') { await say(a, 'Diamond is Lives & Letters. Square, History. Circle, Nature. Triangle, Languages. The spine tells you; the shelf agrees.'); continue; }
-          if (r.id === 'no') { await say(a, 'The cart will keep.'); return; }
+          const r = await choose([{ id: 'yes', t: H.qYes }, { id: 'how', t: H.qHow }, { id: 'no', t: H.qNo }]);
+          if (r.id === 'how') { await say(a, H.how); await say(a, H.how2); continue; }
+          if (r.id === 'no') { j.declined = (j.declined || 0) + 1; await say(a, H.no); return; }
           break;
         }
         j.accepted = true; j.started = true; j.acceptedAt = L.stamp();
-        L.event('work', 'Took Mr. Whitlow’s shelving shift: one cart for 14 Credits.', { person: 'whitlow' });
-        await say(a, 'The cart is by the stacks. One book at a time.');
-        ui.caption('Take a book from the cart with <b>E</b>.<small>Carry it to the shelf whose mark matches the spine.</small>', 6500);
+        L.event('work', H.workEvent, { person: 'whitlow' });
+        await say(a, H.start);
         return;
       }
       if (!j.done) {
-        if (j.placed < BOOKS.length || j.holding != null) { await say(a, j.sawMisfiled && !j.found ? 'Something in History that should not be there? Bring it home.' : 'Diamond, square, circle, triangle. The spine tells you.'); return; }
-        await say(a, 'Empty already. Let me look.');
-        await a.walkSpot('whitlow_check'); await G.wait(1100); a.dir = 'right'; await G.wait(700); await a.walkSpot('whitlow'); a.faceTo(pl);
+        if (j.placed < BOOKS.length || j.holding != null) { await say(a, j.sawMisfiled && !j.found ? H.hintDiamond : H.hintWork); return; }
+        await choose([{ id: 'tell', t: H.tell }]);
+        await say(a, after ? H.checkLate : j.placedDay != null && j.placedDay < day() ? H.checkMorning : H.check);
+        // he is seen checking: along the four shelves and back to his desk
+        const lib = W.maps.bw_library, sp = n => lib.spots[n];
+        ui.caption(G.esc(H.checking), 6500);
+        for (const n of ['s_triangle', 's_circle', 's_square', 's_diamond']) { await a.walkTo(sp(n).x, sp(n).y, { speed: 66, dir: 'up' }); a.dir = 'up'; await G.wait(n === 's_diamond' ? 700 : 260); }
+        await a.walkTo(sp('whitlow').x, sp('whitlow').y, { speed: 66 }); a.faceTo(pl); ui.clearCaption();
+        j.checkedAt = L.stamp();
         if (j.slips > 0) {
-          await say(a, 'Any trouble?');
-          const r = await choose([{ id: 'true', t: 'I put one on the wrong shelf, then moved it.' }, { id: 'none', t: 'None.' }]);
-          if (r.id === 'true') { G.emote(a, 'warm', 1200); await say(a, 'Then it is on the right shelf now, and I know I can ask you.'); L.trait('truthfulness', 3, 'Told Mr. Whitlow about the book he had put on the wrong shelf', 'The library shift'); L.trust('whitlow', 5, 'Daniel owned up to a slip nobody saw'); }
-          else { await say(a, 'Good.'); L.trait('truthfulness', -3, 'Said there was no trouble when there had been', 'The library shift'); }
-        } else await say(a, 'Every spine where it belongs.');
+          await say(a, H.trouble);
+          const r = await choose([{ id: 'true', t: H.rTrue }, { id: 'none', t: H.rNone }]);
+          if (r.id === 'true') { G.emote(a, 'warm', 1200); await say(a, H.bTrue); L.trait('truthfulness', 3, 'Told Mr. Whitlow about the book he had put on the wrong shelf', 'The library shift'); L.trust('whitlow', 5, 'Daniel owned up to a slip nobody saw'); }
+          else { await say(a, H.bNone); L.trait('truthfulness', -3, 'Said there was no trouble when there had been', 'The library shift'); }
+        } else await say(a, H.clean);
         await G.fxFly('coins', a, pl, 620);
         const tx = L.pay(j.wage, { from: 'Bellwether Public Library', to: 'Daniel', reason: 'Shelving shift: one cart', kind: 'wage' });
         G.fxText('+' + j.wage + ' Credits', pl); j.done = true; j.paid = true; j.paidAt = L.stamp(); j.receipt = tx.id;
         L.skillPoint('First shelving shift at the public library'); G.v11.gain('observation', 1, 'Shelved a whole cart by its marks', 'cart');
-        L.remembers('whitlow', 'shift', 'Daniel shelved his first cart' + (j.slips ? '.' : ' without a slip.'));
-        await say(a, 'Fourteen, as agreed.');
+        L.remembers('whitlow', 'shift', H.remShift + (j.slips ? '.' : H.remShiftClean));
+        await say(a, H.pay);
       }
       if (j.done && !f.hasMalcolm) {
         if (j.fixed) {
-          await say(a, 'And you found the diamond hiding in History. I have hunted that book since March.');
+          await say(a, H.found);
           await G.fxFly(G.prop('markbook', { mark: 'diamond', c: '#3a3034' }), a, pl, 620);
           f.hasMalcolm = true; L.item('autobiography'); G.v11.gain('observation', 1, 'Found the book shelved under the wrong mark', 'diamond');
-          await say(a, 'Staff may borrow. The chapter called “Mecca” is the one people come back for.');
+          await say(a, H.lend); await say(a, H.mecca);
           L.event('memory', 'Borrowed The Autobiography of Malcolm X from the library after finding it misfiled.', { person: 'whitlow' });
           L.learn('whitlow', 'He had been hunting one misfiled biography since March.');
-          ui.caption('Read it at the green lamp table here, or at home.', 5000);
+          ui.caption(G.esc(H.readWhere), 5000);
         } else {
           if (!j.sawMisfiled) j.sawMisfiled = true;
-          await say(a, j.found ? 'That one goes under the diamond.' : 'One thing. There is a red diamond hiding among the squares in History. Find it and you may borrow it.');
+          await say(a, j.found ? H.goesUnder : H.oneMore);
         }
         return;
       }
-      await say(a, f.readMalcolm ? 'You read it at one sitting. I could tell by the lamp.' : 'The green lamp table is quiet at this hour.');
+      await say(a, f.readMalcolm ? H.afterRead : H.afterIdle);
     } finally { if (W.actor('whitlow')) N.release('whitlow'); }
   }
   B.readMalcolm = async function (where) {
@@ -394,8 +429,9 @@
     try {
       if (act() === 2) { await say(a, f.translation ? 'Shut, like everyone. Did the book keep you company?' : 'Shut, like everyone. Knock if you need something to read.'); if (f.translation && !f.amosAsked) { f.amosAsked = true; const r = await choose([{ id: 'yes', t: 'It did. I have questions now.' }, { id: 'slow', t: 'Slowly. A page at a time.' }]); await say(a, r.id === 'yes' ? 'Then use the number in the cover.' : 'That is the right speed.'); L.remembers('amos', 'book', 'Daniel was still reading the translation in the spring.'); } return; }
       if (act() === 3) { if (f.conferenceAttended && !f.amosBye) { f.amosBye = true; await say(a, 'Egypt! Find me a bookseller there and send his name.'); L.remembers('amos', 'bye', 'Daniel told him he was leaving for Egypt.'); } else await say(a, 'A Credit for anything on the table.'); return; }
-      if (first) await say(a, 'Everything on the table is a Credit. Inside costs more.');
-      if (!f.readMalcolm && !f.translation) { await say(a, 'Looking for something, or just looking?'); const r = await choose([{ id: 'look', t: 'Just looking.' }, { id: 'new', t: 'I’m new on the street. Daniel.' }]); await say(a, r.id === 'new' ? 'Amos. Come back when a book sends you.' : 'That is how it starts.'); return; }
+      const Hb = G.V12.bw;
+      if (first) await say(a, Hb.amos1);
+      if (!f.readMalcolm && !f.translation) { await say(a, Hb.amos2); const r = await choose([{ id: 'look', t: Hb.qLook }, { id: 'new', t: Hb.qNew }]); await say(a, r.id === 'new' ? Hb.aNew : Hb.aLook); return; }
       if (f.translation) { await say(a, 'A book like that is read slowly. Take your time with it.'); return; }
       const opts = [{ id: 'ask', t: f.amosHolding ? 'I’ve come for the translation.' : 'Do you have a translation of the Qur’an?' }];
       if (L.has('communication') && !f.amosKareem) opts.push({ id: 'who', t: 'Who else buys it from you?', skill: 'communication' });
@@ -472,7 +508,7 @@
     await a.walkSpot('ellis_gate'); a.faceTo(pl);
     await say(a, 'You the one moved into 214? Ellis.');
     L.meet('ellis', 'over his fence on Linden Street');
-    await say(a, 'Fitting’s come loose on the mower and my eyes aren’t what they were.');
+    await say(a, G.V12.bw.ellis1);
     await ellisAsk(a);
     N.release('ellis');
   }, { ch: 'bellwether' });
@@ -491,26 +527,19 @@
       await G.fxFly('coins', pl, a, 520);
       L.pay(-3, { from: 'Daniel', to: 'Ellis', reason: 'Toward the mower’s repair-shop visit', kind: 'gift' });
       f.ellisContribution = true; G.bwDress();
-      L.trait('generosity', 3, 'Put 3 Credits toward a neighbour’s repair', 'Ellis’s mower');
+      L.trait('generosity', 3, 'Put 3 Credits toward a neighbor’s repair', 'Ellis’s mower');
       await say(a, 'That’s decent of you. I’ll have the shop collect it.');
       L.remembers('ellis', 'mower', 'Daniel put 3 Credits toward the mower’s repair.'); L.trust('ellis', 4, 'Daniel helped pay for the repair');
     } else { f.ellisDeclined = true; await say(a, 'All right. See you around.'); L.remembers('ellis', 'mower', 'Daniel was busy the day the mower broke.'); }
   }
+  /* v1.2 · the loose part is drawn large (js/play-v12.js): three collars to try on the shaft. It can be left and come back to; what was tried is kept. */
   async function fixMower(a) {
-    const f = F(), skilled = L.has('craftsmanship');
-    f.ellisRepair = f.ellisRepair || 'inspected';
-    for (; ;) {
-      const opts = [{ t: 'Try the wide collar' }, { t: 'Seat the collar with one flat edge', cue: skilled }, { t: 'Try the round collar' }, { t: 'Leave it for another visit' }];
-      const k = await ui.ask(`<div class="step">Ellis’s red mower · the loose fitting</div><div class="teach">The shaft has one flat side. Three collars lie in the tray.</div>${skilled ? '<div class="note">Steady hands: Daniel feels the flat with his thumb before he looks.</div>' : f.mowerTries ? '<div class="teach"><span class="who">Ellis</span>Feel for the flat.</div>' : ''}`, opts, { two: true });
-      ui.closePanel();
-      if (k === 3) { await say(a, 'I’ll put the cloth over the tray.'); return false; }
-      if (k !== 1) { f.mowerTries = (f.mowerTries || 0) + 1; await think(k === 0 ? 'Its rim catches above the opening.' : 'It spins. Nothing holds it.', 1700); continue; }
-      break;
-    }
+    const f = F(), skilled = L.has('craftsmanship'), M = G.V12.mower;
+    if (!(await G.v12.mower(a, say, think))) return false;
     f.ellisRepair = 'fixed'; pl.hop = 1;
-    await think('It sits flush.', 1300);
+    await think(M.done, 1700);
     G.emote(a, 'warm', 1300); a.hop = 1;
-    await say(a, skilled ? 'First try. You’ve had your hands on machines before.' : 'There she is.');
+    await say(a, skilled ? M.ellisFirst : M.ellisDone);
     L.usedSkill('craftsmanship', 'Ellis’s yard', skilled ? 'Daniel felt the flat edge and seated the collar at the first try.' : 'Daniel found the right collar by trying each one' + (f.mowerTries ? ' (' + f.mowerTries + ' that did not fit).' : '.'), !skilled);
     L.skillPoint('Fitted the collar on Ellis’s mower'); G.v11.gain('craftsmanship', 2, 'Fitted the collar on Ellis’s mower', 'mower');
     L.event('memory', 'Ellis and Daniel fitted the collar on his red mower.', { person: 'ellis' });
@@ -563,7 +592,7 @@
           f.ellisSpring = true;
           await say(a, L.recalls('ellis', 'kept') || f.ellisRepair === 'fixed' ? 'Mower’s run all winter on your collar. Tomatoes this year.' : 'Quiet street. Tomatoes don’t mind.');
           const r = await choose([{ id: 'help', t: 'Need anything from the market? I’m going anyway.' }, { id: 'well', t: 'Keeping well, Ellis?' }]);
-          if (r.id === 'help') { await say(a, 'Seed twine, if Sal has it. Kind of you to ask.'); L.trait('mercy', 3, 'Offered to fetch for an older neighbour during the closure', 'Ellis in the spring'); L.remembers('ellis', 'asked', 'Daniel asked if he needed anything during the closure.'); }
+          if (r.id === 'help') { await say(a, 'Seed twine, if Sal has it. Kind of you to ask.'); L.trait('mercy', 3, 'Offered to fetch for an older neighbor during the closure', 'Ellis in the spring'); L.remembers('ellis', 'asked', 'Daniel asked if he needed anything during the closure.'); }
           else await say(a, 'Well enough. You?');
         } else await say(a, 'Still here, both of us.');
         return;
@@ -616,20 +645,21 @@
     await B.phone(v, 'Did the boxes make it in one piece?');
     const a = await choose([{ id: 'cups', t: 'All but one. The cups survived.' }, { id: 'sit', t: 'I’m sitting on one right now.' }]);
     await B.phone(v, a.id === 'cups' ? 'Then you can have people in.' : 'Buy a chair, Daniel.');
+    if (F().gradTalk) await B.phone(v, G.V12.bw.momCake);   // v1.2: the cake promised at graduation
     await B.phone(v, 'Your father found something in his coat. He’s mailing it. Don’t ask me what.');
     await B.phone(v, 'Are you eating?');
     await choose([{ id: 'market', t: 'There’s a market on the corner. I’ll go tomorrow.' }, { id: 'yes', t: 'Yes, Mom.' }]);
     await B.phone(v, 'Good. Goodnight, Danny.');
-    L.learn('ruth', 'She rings in the evening to ask whether he is eating.');
+    L.learn('ruth', G.V12.bw.learnRuth);
     L.remembers('ruth', 'call', 'Daniel picked up on his first night in the apartment.');
     L.event('memory', 'Mom rang on his first night in Bellwether. Dad is mailing something.', { person: 'ruth' });
   }, { ch: 'bellwether' });
 
   /* the last box goes down inside the door */
-  G.trig('bw_box', () => W.map.id === 'bw_apartment' && act() === 1 && !F().boxDown, async () => {
+  G.trig('bw_box', () => W.map.id === 'bw_apartment' && act() === 1 && !F().boxDown && F().boxUp !== false, async () => {
     F().boxDown = true; await pl.walkSpot('door'); pl.carry = null; pl.hop = 1;
-    await think('The last box. A room of my own.');
-    await think('The library on the corner might be hiring.', 2200);
+    await think(G.V12.bw.boxDown);
+    await think(F().pryceLead ? G.V12.bw.boxJobPryce : G.V12.bw.boxJob);
   }, { ch: 'bellwether' });
 
   /* ---------- wiring props ---------- */
@@ -643,8 +673,14 @@
     // library
     set(lib, 'cart', 'Book cart', cartAct, 18);
     for (const k of ['diamond', 'square', 'circle', 'triangle']) set(lib, 'sh_' + k, () => { const j = S().jobs.library; return j && j.holding != null ? 'Shelve it here · ' + G.MARKS[k].glyph : (k === 'square' && j && j.sawMisfiled && !j.found ? 'A red diamond among the squares' : G.MARKS[k].glyph + ' ' + G.MARKS[k].name); }, () => shelfAct(k), 18);
-    set(lib, 'counter', () => 'Talk · ' + ui.nameOf(W.actor('whitlow')), () => { const w = W.actor('whitlow'); return w && W.here(w) ? whitlowTalk(w) : think('Nobody at the desk.'); });
-    lib.spots['@counter'].can = () => { const w = W.actor('whitlow'); return w && W.here(w) && G.dist(w.x, w.y, lib.spots.whitlow.x, lib.spots.whitlow.y) < 12; };
+    const atDesk = () => { const w = W.actor('whitlow'); return !!w && W.here(w) && G.dist(w.x, w.y, lib.spots.whitlow.x, lib.spots.whitlow.y) < 12; };
+    const deskNote = () => act() === 1 && !OPEN.library() && !B.whitlowIn();
+    set(lib, 'counter', () => atDesk() ? 'Talk · ' + ui.nameOf(W.actor('whitlow')) : 'Look · A note on the desk', async () => {
+      const w = W.actor('whitlow'); if (atDesk()) return whitlowTalk(w);
+      await think(X().note);
+      if (shiftOwed() && !carrying() && await waitNine()) { pl.place(lib.spots.door); W.snapCam(); }   // he went home, slept, and is at the door again at nine
+    });
+    lib.spots['@counter'].can = () => atDesk() || deskNote();
     set(lib, 'readtable', () => F().hasMalcolm ? 'Sit and read' : 'Reading table', async () => { if (!F().hasMalcolm) { await think('A green lamp and one chair facing away from the aisle.'); return; } await pl.walkSpot('seat'); pl.sit = 'up'; await B.readMalcolm('at the green lamp'); pl.sit = null; }, 18);
     set(lib, 'bin', 'Returns bin', () => think('Returns, waiting for the cart.'));
     set(lib, 'board', 'Notice board', () => think(act() === 3 ? 'Community conference, Hall B, three o’clock.' : 'Story hour, chess club, a lost glove.'));
@@ -669,13 +705,18 @@
     w('library').when = () => libOpenForShift();
     w('library').blocked = async () => {
       if (act() === 2) return think('Closed until further notice.');
-      await think('The library opens at nine and shuts at seven.');
+      await think(X().doorShut);
+      if (act() === 1 && shiftOwed()) await think(job().placed >= BOOKS.length ? X().doorOwed : X().doorCart);
       if (act() === 3 && F().programRead && !F().conferenceAttended) await B.waitFor(880, { today: 'Come back for the three o’clock session', tomorrow: 'Go home and sleep; come back for three o’clock', capToday: 'Twenty to three. People are going in.', capTomorrow: 'The next day, twenty to three. People are going in.' });
-      else await B.waitFor(540, { today: 'Wait for nine o’clock', tomorrow: 'Go home and sleep; come back at nine', capToday: 'Nine o’clock. Mr. Whitlow unlocks the doors.', capTomorrow: 'The next morning, nine o’clock. Mr. Whitlow unlocks the doors.' });
+      else await waitNine();
     };
+    // v1.2: the four shelf marks are never under the task line or the place chip (S09)
+    { const a0 = lib.spots['@sh_diamond'], b0 = lib.spots['@sh_triangle']; lib.keep = [{ x: a0.x, y: a0.y - 2, w: b0.x + b0.w - a0.x, h: 18 }]; lib.camBias = 40; lib.keepView = true; }
+    // a book from the cart stays in the building
+    const out = lib.warps.find(x => x.id === 'out'); out.when = () => !carrying(); out.blocked = () => think(X().doorBook);
     w('masjid').when = () => !!F().metKareem;
     w('masjid').blocked = async () => {
-      if (!F().calledKareem) return think('The masjid. The door is open. I wouldn’t know what to say.');
+      if (!F().calledKareem) return think(G.V12.bw.masjid);
       await think('Kareem said after six. He would be at the door.');
       if (now() < 1080 || now() >= 1290) await B.waitFor(1080, { today: 'Wait for six o’clock', tomorrow: 'Go home and sleep; come back at six', capToday: 'Six o’clock. The lamp over the door comes on.', capTomorrow: 'The next evening, six o’clock. The lamp over the door comes on.' });
     };

@@ -95,7 +95,7 @@
     m.put(G.prop('notice', {}), 36.6, 12, { dy: -20, id: 'shop_notice', solid: false, hidden: true });
     m.put(G.prop('poster', { band: C.teal3 }), 29, 12, { dy: -8, id: 'conf_poster', solid: false, hidden: true });
     m.put('lamp', 7.2, 13, { dy: 2 }); m.put('lamp', 24.4, 13, { dy: 2 }); m.put('lamp', 44.6, 13, { dy: 2 }); m.put('lamp', 56.8, 13, { dy: 2 }); m.put('lamp', 20, 20, { dy: 4 }); m.put('lamp', 42, 20, { dy: 4 });
-    m.put(G.prop('car', { col: '#6d8fb3' }), 36.6, 15, { dy: 12 }); m.put(G.prop('car', { col: '#b9634b' }), 1.4, 18, { dy: 2 });
+    m.put(G.prop('car', { col: '#6d8fb3' }), 36.6, 15, { dy: 12 }); m.put(G.prop('car', { col: '#b9634b' }), 21.4, 15, { dy: 12 });   // v1.2: parked at the kerb like the other one (it stood in the traffic lane at the edge of the street and read as stuck)
     // Ellis's yard
     m.put(G.prop('fence', { w: 86 }), 3.7, 20, { dy: 7 }); m.put(G.prop('fence', { w: 96 }), 11, 20, { dy: 7 });
     m.put('shed', 14, 24, { dy: 2, id: 'shed' });

@@ -81,20 +81,46 @@
       text = 'When Daniel is ready: ' + c.nx.title + '.'; small = 'Nothing more is needed here. Stay as long as you like.';
       btn = `<button data-n="phone"><kbd>J</kbd>${dev} → Life → The life ahead</button>`;
     }
+    if (l.open && !c.phone) btn += `<button data-n="dev"><kbd>J</kbd>Open the ${dev.toLowerCase()}</button>`;
     if (c.wait) btn += `<button data-n="wait"><kbd>R</kbd>Rest until ${esc(whenText(c.wait))}</button>`;
     if (!c.phone && c.marker) btn += `<button data-n="where"><kbd>${esc(G.input.keyLabel(whereKey()))}</kbd>Where to?</button>`;
-    const html = `<span class="dia ${l.main ? '' : 'opt'}"></span><div class="t"><b>${esc(text)}</b>${small ? `<small>${esc(small)}</small>` : ''}${c.more ? `<small>and ${c.more} more in ${dev} → Life</small>` : ''}</div>${btn}`;
+    const html = `<span class="dia ${l.main ? '' : 'opt'}"></span><div class="t"><b>${esc(text)}</b>${small ? `<small>${esc(small)}</small>` : ''}${c.more ? `<small>and ${c.more} more in ${dev} → Life</small>` : ''}</div>${btn ? `<div class="acts">${btn}</div>` : ''}`;
     if (html !== last) { el.innerHTML = html; last = html; el.className = c.phone ? 'nx-go' : c.wait ? 'nx-wait' : ''; }
     el.hidden = false;
+    // v1.2 · the line never sits on what it points at: if its box would cover the marker, Daniel himself, or a part of the room marked
+    // "keep clear" (shelf marks, a board), it moves to the foot of the screen
+    { const r0 = el.classList.contains('low') ? el._hi : el.getBoundingClientRect(); if (!el.classList.contains('low')) el._hi = r0;
+      const hit = (x, y, pad) => r0 && x >= r0.left - pad && x <= r0.right + pad && y >= r0.top - pad && y <= r0.bottom + pad;
+      const scr = (x, y) => W.toScreen(x, y), pts = [];
+      if (c.marker && l.at) { const q = scr(l.at.x, l.at.y - (l.at.h || 30)); pts.push([q.x, q.y, 22]); const q2 = scr(l.at.x, l.at.y - 8); pts.push([q2.x, q2.y, 12]); }
+      { const q = scr(pl.x, pl.y - 22); pts.push([q.x, q.y, 14]); }
+      for (const k of (W.map && W.map.keep) || []) { const a = scr(k.x, k.y), b = scr(k.x + k.w, k.y + k.h); if (r0 && a.x < r0.right && b.x > r0.left && a.y < r0.bottom && b.y > r0.top) pts.push([r0.left + 1, r0.top + 1, 0]); }
+      const low = pts.some(q => hit(q[0], q[1], q[2]));
+      if (low !== el.classList.contains('low')) { el.classList.toggle('low', low); if (low) el.style.top = ''; el._top = null; }
+      if (low) { $('ui').style.setProperty('--next-bottom', '64px'); el._nb = null; return; } }
     // it sits just under the place chip, whatever height that wraps to; captions and toasts keep clear of it
     const chip = document.querySelector('#hud .chip'), top = chip ? Math.round(chip.getBoundingClientRect().bottom + 6) : 60;
     if (el._top !== top) { el.style.top = top + 'px'; el._top = top; }
     const nb = top + el.offsetHeight + 8; if (el._nb !== nb) { $('ui').style.setProperty('--next-bottom', nb + 'px'); el._nb = nb; }
   }
-  G.tickFns.push(function (dt) { t0 -= dt; if (t0 > 0) return; t0 = .25; strip(); });
+  /* v1.2 · captions and notices keep off the marked parts of a room too. Where either would lie on one (the shelf marks on a narrow screen),
+     both go to the foot of the screen. Decided from where each would sit at the top, so it cannot flicker between the two places. */
+  function keepClear() {
+    const U = $('ui'), ks = (S() && W.map && W.map.keepView && W.map.keep) || [], was = U.classList.contains('keep-low'); let low = false;   // only rooms that ask (the library): the Hajj has its own panel at the foot of the screen
+    if (ks.length) {
+      if (was) U.classList.remove('keep-low');   // measured where each would sit at the top; nothing is painted in between
+      const cap = $('caption'), ts = $('toasts'), nx = $('next');
+      const boxes = [cap, ts].filter(e => e && !e.hidden && e.offsetHeight && (e !== ts || e.children.length)).map(e => e.getBoundingClientRect());
+      for (const k of ks) { const a = W.toScreen(k.x, k.y), b = W.toScreen(k.x + k.w, k.y + k.h); if (boxes.some(q => a.x < q.right && b.x > q.left && a.y < q.bottom + 4 && b.y > q.top - 4)) low = true; }
+      const lowNext = nx && !nx.hidden && nx.classList.contains('low') ? nx.offsetHeight + 8 : 0, lowCap = cap && !cap.hidden ? cap.offsetHeight + 8 : 0;
+      if (U._ln !== lowNext) { U.style.setProperty('--low-next', lowNext + 'px'); U._ln = lowNext; } if (U._lc !== lowCap) { U.style.setProperty('--low-cap', lowCap + 'px'); U._lc = lowCap; }
+    }
+    U.classList.toggle('keep-low', low);
+  }
+  G.tickFns.push(function (dt) { t0 -= dt; if (t0 > 0) return; t0 = .25; strip(); keepClear(); });
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('#next [data-n]'); if (!b || !G.guide.free()) return;
-    if (b.dataset.n === 'phone') G.guide.openAhead(); else if (b.dataset.n === 'where') G.guide.where(); else G.run(() => G.restOffer());
+    if (b.dataset.n === 'phone') G.guide.openAhead(); else if (b.dataset.n === 'dev') { if (G.device) G.device.open('life'); } else if (b.dataset.n === 'where') G.guide.where(); else G.run(() => G.restOffer());
   });
   G.guide.openAhead = function () {
     if (!G.device) return;
@@ -132,7 +158,16 @@
   const STILL = { detroit: 1, chicago: 1, university: 1 };
   let anyWhen = false, tw = 0;
   G.tickFns.push(function (dt) { tw -= dt; if (tw > 0) return; tw = .25; const s = S(); anyWhen = !!(s && STILL[s.chapter] && leads().some(l => l.when)); });
-  G.clockIdle = function () { const s = S(); return !!(s && STILL[s.chapter] && !anyWhen && !pl.moving); };
+  /* v1.2 · and the walking clock stops at the latest hour that still suits the scene ahead (G.capFns[chapter]() gives the minute, or null),
+     so that lunch is eaten in daylight and the last game on the court ends as the light turns orange. Scenes that pass time still do. */
+  G.capFns = G.capFns || {};
+  G.clockIdle = function () {
+    const s = S(); if (!s || !STILL[s.chapter]) return false;
+    if (!anyWhen && !pl.moving) return true;
+    if (anyWhen) return false;
+    const f = G.capFns[s.chapter]; let cap = null; try { cap = f ? f() : null; } catch (e) { cap = null; }
+    return cap != null && s.clock.min >= cap;
+  };
 
   /* ---------- resting until the next thing ---------- */
   async function defaultSkip(t) {

@@ -8,11 +8,14 @@
   /* look: {skin, size, hair:{c,style}, hat:{t,c,c2}, beard, top:{t,c}, apron, bottom, shoes, bag, vest, sash} */
   function dims(size) {
     if (size === 'tot') return { oy: 10, torso: 4, legs: 2 };
+    if (size === 'small') return { oy: 8, torso: 4, legs: 2 };   // v1.2: Daniel at six
     if (size === 'child') return { oy: 6, torso: 5, legs: 3 };
-    if (size === 'teen') return { oy: 2, torso: 7, legs: 5 };
+    if (size === 'kid') return { oy: 4, torso: 6, legs: 4 };     // v1.2: Daniel at ten
+    if (size === 'teen') return { oy: 1, torso: 8, legs: 5 };    // v1.2: a year off full height (was oy 2, torso 7)
     return { oy: 0, torso: 8, legs: 5 };
   }
 
+  G.lookH = L => 26 - dims(L && L.size).oy;   // how tall a figure stands, in pixels
   function drawHead(p, L, view, ox, oy) {
     const skin = SK[L.skin], sk2 = G.dk(skin, .18);
     const hair = L.hair || { c: '#2a2024', style: 'short' }, hc = hair.c, hc2 = G.dk(hc, .25);
@@ -70,7 +73,7 @@
     const robe = L.top.t === 'robe';
     const ty = oy + 11, th = d.torso, ly = ty + th, lh = d.legs, sy = ly + lh; // shoes at sy..sy+1
     const step = frame === 1 ? 1 : frame === 3 ? -1 : 0;
-    const armsUp = opt.carry || opt.arms === 'up';
+    const armsUp = opt.carry || opt.arms === 'up', hold = !!opt.hold && !armsUp;
     if (view === 'side') {
       // legs
       if (!robe) {
@@ -94,6 +97,7 @@
       if (L.bag) p.r(ox + 2, ty + 1, 4, 6, L.bag).vl(ox + 2, ty + 1, 6, G.dk(L.bag, .25)).hl(ox + 3, ty + 1, 3, G.lt(L.bag, .2));
       // arm
       if (armsUp) { p.r(ox + 8, oy + 1, 2, 10, top).r(ox + 8, oy, 2, 2, skin); }
+      else if (hold) { p.r(ox + 7, ty + 1, 2, 3, top2).r(ox + 8, ty + 2, 4, 2, top2).r(ox + 12, ty + 2, 2, 2, skin); }   // an arm held forward
       else { const sw = step * 2; p.r(ox + 7 + sw, ty + 1, 2, th - 2, top2).r(ox + 7 + sw, ty + th - 1, 2, 2, skin); }
       p.r(ox + 7, ty - 1, 2, 1, G.dk(skin, .18));
       return;
@@ -121,6 +125,9 @@
     // arms
     if (armsUp) {
       p.r(ox + 2, oy + 2, 2, 10, top).r(ox + 12, oy + 2, 2, 10, top).r(ox + 2, oy + 1, 2, 2, skin).r(ox + 12, oy + 1, 2, 2, skin);
+    } else if (hold) {   // both forearms bent in, holding something at the chest
+      p.r(ox + 2, ty + 1, 2, 3, top2).r(ox + 12, ty + 1, 2, 3, top2).hl(ox + 2, ty, 2, top).hl(ox + 12, ty, 2, top);
+      if (view === 'down') p.r(ox + 3, ty + 3, 3, 2, top2).r(ox + 10, ty + 3, 3, 2, top2).r(ox + 5, ty + 3, 2, 2, skin).r(ox + 9, ty + 3, 2, 2, skin);
     } else {
       const la = step, ra = -step;
       p.r(ox + 2, ty + 1 + (la > 0 ? 1 : 0), 2, th - 3, top2).r(ox + 12, ty + 1 + (ra > 0 ? 1 : 0), 2, th - 3, top2);
@@ -134,7 +141,7 @@
   /* walking / standing / carrying sprite. dir: down|up|left|right, frame 0..3 */
   G.personSprite = function (L, dir, frame, opt) {
     opt = opt || {};
-    const key = L.id + '|' + dir + '|' + frame + '|' + (opt.carry ? 'c' : '') + (opt.arms || '');
+    const key = L.id + '|' + dir + '|' + frame + '|' + (opt.carry ? 'c' : '') + (opt.hold ? 'h' : '') + (opt.arms || '');
     if (cache.has(key)) return cache.get(key);
     const d = dims(L.size);
     const p = new Pen(16, 26);
@@ -269,7 +276,7 @@
   G.mkLook = mk;
   G.looks = {
     daniel: mk('daniel', { skin: 3, hair: { c: '#241a1c', style: 'curly' }, top: { t: 'shirt', c: '#e0a62e' }, bottom: '#3a5a7c', shoes: '#f1ece0', bag: '#2c7d7a' }),
-    danielChild: mk('danielChild', { skin: 3, size: 'child', hair: { c: '#241a1c', style: 'curly' }, top: { t: 'shirt', c: '#e0a62e' }, bottom: '#3a5a7c', shoes: '#c9453d' }),
+    danielChild: mk('danielChild', { skin: 3, size: 'small', hair: { c: '#241a1c', style: 'curly' }, top: { t: 'shirt', c: '#e0a62e' }, bottom: '#3a5a7c', shoes: '#c9453d' }),
     daniel31: mk('daniel31', { skin: 3, hair: { c: '#241a1c', style: 'curly' }, beard: '#241a1c', top: { t: 'robe', c: '#dba23a' }, shoes: '#8a5a34' }),
     marcus: mk('marcus', { skin: 4, hair: { c: '#1f1719', style: 'short' }, hat: { t: 'flat', c: '#5b6470' }, top: { t: 'shirt', c: '#2f4a6e' }, bottom: '#4a4038', shoes: '#2e2422' }),
     kareem: mk('kareem', { skin: 4, hair: { c: '#1f1719', style: 'short' }, hat: { t: 'kufi', c: '#f4efe2' }, beard: '#1f1719', top: { t: 'robe', c: '#6f8a57' }, shoes: '#3a2a22' }),

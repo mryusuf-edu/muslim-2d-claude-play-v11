@@ -111,7 +111,8 @@
     get sprite() {
       if (this.pose) return G.poseSprite(this.look, this.pose.name, this.pose.view);
       if (this.sit) return G.sitSprite(this.look, this.sit);
-      return G.personSprite(this.look, this.dir, this.moving ? this.frame : 0, { carry: !!this.carry, arms: this.armsUp ? 'up' : '' });
+      const hi = G.carryHigh(this);
+      return G.personSprite(this.look, this.dir, this.moving ? this.frame : 0, { carry: hi, hold: !!this.carry && !hi, arms: this.armsUp ? 'up' : '' });
     }
     setLook(look) { this.look = typeof look === 'string' ? G.looks[look] : look; }
     place(p, dir) { if (typeof p === 'string') p = G.world.map.spots[p]; this.x = p.x; this.y = p.y; if (dir || p.dir) this.dir = dir || p.dir; this.path = null; this.moving = false; return this; }
@@ -173,9 +174,14 @@
     snapCam() { const t = this.camTarget(); this.cam.x = t.x; this.cam.y = t.y; },
     camTarget() {
       const m = this.map, pl = G.player; let fx = pl.x, fy = pl.y - 10;
+      if (m.camBias && !this.focus) fy -= m.camBias;   // v1.2: a room whose back wall must stay readable looks a little upward
+      if (m.camPull && !this.focus) { const q = m.camPull, d = Math.hypot(pl.x - q.x, pl.y - q.y), t = G.clamp((q.r - d) / (q.r * .3), 0, 1); fx = G.lerp(fx, q.x, q.k * t); fy = G.lerp(fy, q.y, q.k * t); }   // v1.2: near a landmark the view holds it and Daniel together
       if (this.focus) { fx = (fx + this.focus.x) / 2; fy = (fy + this.focus.y - 10) / 2; }
       let x = fx - VW / 2, y = fy - VH / 2;
-      x = m.W <= VW ? (m.W - VW) / 2 : G.clamp(x, 0, m.W - VW); y = m.H <= VH ? (m.H - VH) / 2 : G.clamp(y, 0, m.H - VH);
+      const pt = m.outdoor ? 0 : (m.padTop != null ? m.padTop : Math.ceil(54 / SCALE));   // v1.2: the top of a room is not drawn under the place chip
+      x = m.W <= VW ? (m.W - VW) / 2 : G.clamp(x, 0, m.W - VW); y = m.H + pt <= VH ? (m.H - pt - VH) / 2 : G.clamp(y, -pt, m.H - VH);
+      // v1.2: a room that says so (the library's shelf marks) keeps its marked part in view whenever that part and Daniel both fit
+      if (m.keepView && m.keep && !this.focus && m.W > VW) for (const k of m.keep) { const a = Math.max(k.x + k.w - VW + 3, pl.x - VW + 14, 0), b = Math.min(k.x - 3, pl.x - 14, m.W - VW); if (k.w + 6 <= VW && a <= b) x = G.clamp(x, a, b); }
       if (this.lift) { const want = (pl.y - 10) - VH * .2; y = Math.max(y, Math.min(want, y + VH * .34)); } // keep the people above a tall panel
       return { x, y };
     },
@@ -345,8 +351,28 @@
   G.fxRing = function (at, col, r) { world.fx.push({ kind: 'ring', x: at.x, y: at.y, t: 0, ms: 1400, col: col || 'rgba(255,255,255,.8)', r: r || 60 }); };
   G.emote = function (a, kind, ms) { a.emote = { kind, t: 0, ms: ms || 1500 }; };
   const EMO = {
-    '!': ['.aa.', '.aa.', '.aa.', '....', '.aa.'], '…': ['.....', '.....', 'a.a.a'], 'warm': ['a.a.a', '.aba.', 'abbba', '.aba.', 'a.a.a'], 'note': ['aaaa', 'a..a', 'a..a', 'aaaa'], 'drop': ['.a.', '.a.', 'aba', 'aba', '.a.'], '?': ['.aa.', 'a..a', '..a.', '....', '..a.']
+    '!': ['.aa.', '.aa.', '.aa.', '....', '.aa.'], '…': ['.....', '.....', 'a.a.a'], 'warm': ['a.a.a', '.aba.', 'abbba', '.aba.', 'a.a.a'], 'note': ['aaaa', 'a..a', 'a..a', 'aaaa'], 'drop': ['.a.', '.a.', 'aba', 'aba', '.a.'], '?': ['.aa.', 'a..a', '..a.', '....', '..a.'], 'z': ['aaaa', '..a.', '.a..', 'aaaa']
   };
+
+  /* ---------- v1.2: what is carried, and where ----------
+     Until v1.1 everything Daniel carried was drawn above his head. A box, a chair, a book, a ball, an envelope are now held at the
+     chest, in front of him or at his leading side. Only something large, or a child on his shoulders, is still drawn above. */
+  G.carrySprite = e => { const c = e.carry; return typeof c === 'string' ? G.prop(c) : typeof c === 'function' ? c(e) : c; };
+  G.carryHigh = e => { const c = e.carry; if (!c) return false; if (typeof c === 'function') return true; const q = G.carrySprite(e); return !!(q.over || q.w > 22 || q.h > 18); };
+  function drawCarry(e, before) {
+    const cs = G.carrySprite(e), bob = (e.moving && e.frame % 2) ? 1 : 0, mnt = e.mount ? 8 : 0, hop = Math.round(Math.sin(e.hop * Math.PI) * 4);
+    if (G.carryHigh(e)) { if (!before) drawSprite(cs.c, e.x - cs.w / 2 - 1, e.y - 26 - cs.h + (cs.dy || 0) + bob - mnt + (26 - G.lookH(e.look))); return; }
+    if ((e.dir === 'up' && !e.sit) !== !!before) return;
+    const H = G.lookH(e.look), cy = e.sit ? e.y - 11 : e.y - Math.round(H * .44) - hop, side = e.dir === 'left' || e.dir === 'right';
+    const x = side && !e.sit ? (e.dir === 'right' ? e.x + 2 : e.x - 4 - cs.w) : e.dir === 'up' && !e.sit ? e.x + 1 : e.x - cs.w / 2 - 1;   // seen from behind, it shows at his right side
+    drawSprite(cs.c, x, cy - Math.round(cs.h / 2) + bob - mnt);
+  }
+  /* something on wheels pushed ahead (a bassinet) */
+  function drawPush(e, before) {
+    const q = e.push, up = e.dir === 'up'; if (up !== !!before) return;
+    const x = e.dir === 'right' ? e.x + 7 : e.dir === 'left' ? e.x - 7 - q.w : e.x - q.w / 2, y = e.dir === 'down' ? e.y + 8 - q.h + 8 : up ? e.y - 10 - q.h + 8 : e.y - q.h + 2;
+    drawSprite(q.c, x, y);
+  }
 
   /* ---------- daylight ---------- */
   const KEYS = [[0, '#39447e'], [270, '#39447e'], [330, '#8279b3'], [372, '#ffc49c'], [440, '#fff0d8'], [600, '#ffffff'], [900, '#fff8e8'], [1010, '#ffe6b8'], [1075, '#ffa878'], [1118, '#a184c2'], [1175, '#4d5798'], [1440, '#39447e']];
@@ -355,7 +381,7 @@
     let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= min) i++;
     const a = KEYS[i], b = KEYS[i + 1], t = G.clamp((min - a[0]) / (b[0] - a[0] || 1), 0, 1);
     let col = G.mix(a[1], b[1], t);
-    if (!outdoor) { const n = G.nightness(min); col = G.mix(G.mix(col, '#ecdcc4', .45), '#8f7a86', n * .55); }
+    if (!outdoor) { const n = G.nightness(min); col = G.mix(G.mix(col, '#ecdcc4', .5), '#c2ae9f', n * .5); }   // v1.2: a room at night is lamplit, not nearly black (was .45, '#8f7a86', .55)
     return col;
   };
   G.nightness = function (min) { min = ((min % 1440) + 1440) % 1440; if (min >= 1175 || min <= 300) return 1; if (min > 1075) return (min - 1075) / 100; if (min < 372) return 1 - (min - 300) / 72; return 0; };
@@ -403,11 +429,12 @@
       if (e.kind === 'fx') { drawDoor(e.f, cam); continue; }
       if (e.kind === 'actor') {
         if (e.mount) drawSprite(e.mount.c, e.x - e.mount.w / 2 - 1, e.y - e.mount.h + 4);
+        if (e.carry) drawCarry(e, true); if (e.push) drawPush(e, true);
         const s = e.sprite, ox = e.pose && e.pose.view === 'side' ? (e.pose.flip ? -s.width + 15 : -15) : -Math.round(s.width / 2), oy = -s.height + 2 - Math.round(Math.sin(e.hop * Math.PI) * 4) - (e.mount ? 8 : 0);
         if (e.pose && e.pose.flip) { ctx.save(); ctx.translate(Math.round(e.x - cam.x), Math.round(e.y + oy - cam.y)); ctx.scale(-1, 1); ctx.drawImage(s, -15, 0); ctx.restore(); }
         else if (e.alpha != null) { ctx.globalAlpha = e.alpha; drawSprite(s, e.x + ox, e.y + oy); ctx.globalAlpha = 1; }
         else drawSprite(s, e.x + ox, e.y + oy);
-        if (e.carry) { const cs = typeof e.carry === 'string' ? G.prop(e.carry) : typeof e.carry === 'function' ? e.carry(e) : e.carry; drawSprite(cs.c, e.x - cs.w / 2 - 1, e.y - 26 - cs.h + (cs.dy || 0) + ((e.moving && e.frame % 2) ? 1 : 0) - (e.mount ? 8 : 0) + (e.look && e.look.size === 'child' ? 6 : 0)); }
+        if (e.carry) drawCarry(e, false); if (e.push) drawPush(e, false);
         if (e.emote) { const em = EMO[e.emote.kind]; e.emote.t += dt * 1000; if (em) { const bx = Math.round(e.x - cam.x) - 5, by = Math.round(e.y - cam.y) - 40 - Math.round(Math.min(1, e.emote.t / 160) * 3); ctx.fillStyle = C.ink; ctx.fillRect(bx - 2, by - 2, 13, 11); ctx.fillStyle = C.cream; ctx.fillRect(bx - 1, by - 1, 11, 9); for (let j = 0; j < em.length; j++) for (let i = 0; i < em[j].length; i++) { const ch = em[j][i]; if (ch !== '.') { ctx.fillStyle = ch === 'b' ? C.gold1 : (e.emote.kind === 'warm' ? C.gold3 : e.emote.kind === 'drop' ? C.blue3 : C.ink); ctx.fillRect(bx + 2 + i + (5 - em[j].length) / 2 | 0, by + 1 + j, 1, 1); } } } if (e.emote.t > e.emote.ms) e.emote = null; }
       } else drawSprite(e.spr.c, e.x - 1, e.y - 1);
     }
@@ -443,7 +470,8 @@
     if (night > .05) { for (const e of list) if (e.lights) for (const l of e.lights) { if (!l.lit || l.soft || !litNow(e, l, min)) continue; ctx.globalAlpha = night; ctx.fillStyle = '#ffd98a'; ctx.fillRect(Math.round(e.x + l.x - cam.x), Math.round(e.y + l.y - cam.y), l.w, l.h); ctx.fillStyle = '#fff3c4'; ctx.fillRect(Math.round(e.x + l.x - cam.x), Math.round(e.y + l.y - cam.y), l.w, 2); } ctx.globalAlpha = 1; }
     if (patches.length) { ctx.globalCompositeOperation = 'screen'; for (const pch of patches) { ctx.fillStyle = `rgba(255,${Math.round(200 - pch.warm * 50)},${Math.round(120 - pch.warm * 50)},${.3 * pch.k})`; ctx.beginPath(); pch.pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
     if (!m.outdoor) { // window glass follows the sky
-      for (const w of m.wins) { const sky = night > .6 ? '#243056' : G.mix('#bfe3f0', G.ambient(min, true), .6); ctx.globalAlpha = night > .05 ? .82 * night : (min > 1000 ? .35 : 0); if (ctx.globalAlpha > 0) { ctx.fillStyle = night > .05 ? '#243056' : sky; ctx.fillRect(Math.round(w.x - cam.x), Math.round(w.y - cam.y), w.w, w.h); } }
+      if (m.fixedSky !== undefined) { if (m.fixedSky) { ctx.globalAlpha = .85; ctx.fillStyle = m.fixedSky; for (const w of m.wins) ctx.fillRect(Math.round(w.x - cam.x), Math.round(w.y - cam.y), w.w, w.h); } }   // v1.2: a room outside the day's clock (a memory) says what its window shows
+      else for (const w of m.wins) { const sky = night > .6 ? '#243056' : G.mix('#bfe3f0', G.ambient(min, true), .6); ctx.globalAlpha = night > .05 ? .82 * night : (min > 1000 ? .35 : 0); if (ctx.globalAlpha > 0) { ctx.fillStyle = night > .05 ? '#243056' : sky; ctx.fillRect(Math.round(w.x - cam.x), Math.round(w.y - cam.y), w.w, w.h); } }
       ctx.globalAlpha = 1;
     }
     renderOverlay(dt, time, night);
@@ -479,6 +507,17 @@
     for (const f of world.fx) {
       if (f.kind === 'text') { const t = f.t / f.ms, x = (f.x - cam.x) * k, y = (f.y - cam.y - t * 16) * k; octx.globalAlpha = t > .75 ? (1 - t) * 4 : 1; octx.font = `800 ${Math.round(9 * k)}px "Avenir Next","Trebuchet MS",sans-serif`; octx.lineWidth = 3 * DPR; octx.strokeStyle = C.ink; octx.strokeText(f.text, x, y); octx.fillStyle = f.col; octx.fillText(f.text, x, y); octx.globalAlpha = 1; }
       else if (f.kind === 'ring') { const t = f.t / f.ms; octx.globalAlpha = (1 - t) * .8; octx.strokeStyle = f.col; octx.lineWidth = 2 * DPR; for (let i = 0; i < 3; i++) { const r = Math.max(0, (t - i * .12)) * f.r * k; if (r > 0) { octx.beginPath(); octx.arc((f.x - cam.x) * k, (f.y - cam.y) * k, r, Math.PI * 1.1, Math.PI * 1.9); octx.stroke(); } } octx.globalAlpha = 1; }
+    }
+    // v1.2: the tag's clock starts when he can be seen. A card or a page over the scene holds it (it used to run out under the age card).
+    if (pl.tagUntil && (pl.hidden || G.ui.modal())) pl.tagUntil = Math.max(pl.tagUntil, performance.now() + (pl.tagMs || 2600));
+    if (pl.tagUntil && !pl.hidden && !G.ui.modal()) {
+      const left = pl.tagUntil - performance.now();
+      if (left <= 0) pl.tagUntil = 0;
+      else { const x = (pl.x - cam.x) * k, y = (pl.y - cam.y - G.lookH(pl.look) - 9 + Math.sin(time / 260) * 1.2) * k, fs = Math.round(6.2 * k), t = 'Daniel';
+        octx.globalAlpha = Math.min(1, left / 400); octx.font = `800 ${fs}px "Avenir Next","Trebuchet MS",sans-serif`; const w = octx.measureText(t).width + 5 * k, h = fs + 2.4 * k;
+        octx.fillStyle = C.ink; octx.fillRect(x - w / 2 - DPR, y - h / 2 - DPR, w + 2 * DPR, h + 2 * DPR); octx.fillStyle = '#ffe08a'; octx.fillRect(x - w / 2, y - h / 2, w, h);
+        octx.beginPath(); octx.moveTo(x - 2.4 * k, y + h / 2); octx.lineTo(x + 2.4 * k, y + h / 2); octx.lineTo(x, y + h / 2 + 2.6 * k); octx.closePath(); octx.fill();
+        octx.fillStyle = C.ink; octx.fillText(t, x, y + .3 * k); octx.globalAlpha = 1; }
     }
     // lead markers. v1.1 (child review): larger, with a pulse on the main one; off screen, an arrow at the edge points the way
     if (G.state && G.state.settings.markers && G.leads && !G.ui.modal() && !G.busy) {

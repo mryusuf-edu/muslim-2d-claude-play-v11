@@ -536,18 +536,28 @@
     }
     const a = act(), j = s.jobs.library || {}, desk = prop('bw_apartment', 'desk'), kar = who('kareem', spot('bellwether', 'kareem'));
     const LIB = B.libOpen() ? null : { min: 540, until: 1140, label: 'the library opens' }, ELLIS = { min: 900, until: 1125, label: 'Ellis is in his yard' };
+    const H = G.V12.whitlow, WH = { min: 540, until: 1140, label: 'Mr. Whitlow is back at his desk' }, desk0 = spot('bw_library', 'counter_front');
     const lessons = () => {
       if (!w.wuduLesson.independent) out.push({ main: true, text: w.wuduLesson.guided ? 'Wudu: show Kareem on your own.' : 'Wudu: ask Kareem to teach it from the start.', small: 'He is at the masjid from half past five.', at: kar, needs: 'kareem' });
       if (!w.salahLesson.independent) out.push({ main: true, text: w.salahLesson.guided ? 'Prayer: pray the two units on your own.' : 'Prayer: ask Kareem to teach it from the start.', small: w.wuduLesson.independent ? 'He is at the masjid from half past five.' : '', at: kar, needs: 'kareem' });
     };
     if (a === 1) {
-      if (!f.boxDown) out.push({ main: true, text: 'Carry the last box up to the apartment at 214.', at: spot('bw_apartment', 'door') });
-      else if (!j.accepted) out.push({ main: true, text: 'Ask at the public library about work.', small: 'Open nine to seven.', at: who('whitlow', spot('bw_library', 'counter_front')), when: LIB });
-      else if (!j.done) out.push(j.placed >= 5 && j.holding == null ? { main: true, text: 'Tell Mr. Whitlow the cart is empty.', at: who('whitlow') } : j.holding != null ? { main: true, text: 'Carry the book to the shelf with the same mark.', at: prop('bw_library', 'sh_' + (j.holding === 'misfiled' ? 'diamond' : ['diamond', 'circle', 'square', 'triangle', 'square'][j.holding])) } : { main: true, text: 'Take the next book from the cart.', at: prop('bw_library', 'cart') });
-      else if (!f.hasMalcolm) out.push(j.fixed ? { main: true, text: 'Tell Mr. Whitlow you found the book.', at: who('whitlow') } : { main: true, text: j.found ? 'Shelve the biography under the red diamond.' : 'Find the red diamond hiding in History.', at: prop('bw_library', j.found ? 'sh_diamond' : 'sh_square'), when: LIB });
+      // v1.2: the box comes first only until a shift is taken. A player who leaves it on the sidewalk and takes the job sees the shift on the line (and its hours), with the box as a smaller step.
+      const boxFirst = !f.boxDown && !j.accepted;
+      if (boxFirst) out.push(f.boxUp === false ? { main: true, text: G.V12.bw.leadPick, at: prop('bw_street', 'lastbox') } : { main: true, text: G.V12.bw.leadBox, at: spot('bw_apartment', 'door') });
+      // v1.2: every step of the shift has somewhere to point and, when it waits on the clock, the hour. Mr. Whitlow away from his desk is said plainly.
+      else if (!j.accepted) out.push({ main: true, text: H.leadAsk, small: H.leadAskSmall, at: who('whitlow', spot('bw_library', 'counter_front')), when: LIB });
+      else if (!j.done) {
+        const inside = W.map && W.map.id === 'bw_library', shut = !B.libOpen() && !inside;
+        if (j.placed >= 5 && j.holding == null) out.push(B.whitlowIn() ? { main: true, text: H.leadTell, at: who('whitlow', desk0) } : { main: true, text: H.leadGone, small: H.leadGoneSmall, at: desk0, when: WH });
+        else if (j.holding != null) { const k = j.holding === 'misfiled' ? 'diamond' : ['diamond', 'circle', 'square', 'triangle', 'square'][j.holding]; out.push({ main: true, text: H.leadCarry + ' ' + G.MARKS[k].glyph + ' ' + G.MARKS[k].name + '.', at: prop('bw_library', 'sh_' + k) }); }
+        else out.push(shut ? { main: true, text: H.leadTake, small: H.leadShut, at: prop('bw_library', 'cart'), when: LIB } : { main: true, text: H.leadTake, at: prop('bw_library', 'cart') });
+      }
+      else if (!f.hasMalcolm) out.push(j.fixed ? (B.whitlowIn() ? { main: true, text: H.leadFound, at: who('whitlow', desk0) } : { main: true, text: H.leadFoundGone, at: desk0, when: WH }) : { main: true, text: j.found ? H.leadOddShelve : H.leadOdd, at: prop('bw_library', j.found ? 'sh_diamond' : 'sh_square'), when: LIB });
       else if (!f.readMalcolm) out.push({ main: true, text: 'Read the chapter “Mecca”: at the green lamp, or at home.', at: prop('bw_library', 'readtable') });
       else if (!f.translation) out.push({ main: true, text: 'Ask at Green Door Books for a translation of the Qur’an.', small: 'Amos keeps a table outside from ten until half past five. It costs 9 Credits.', at: who('amos', spot('bw_street', 'amos')), when: { min: 600, until: 1050, label: 'Amos sets out his table' } });
       else out.push({ main: true, text: 'When you are ready, close the notebook on this autumn at the desk.', small: 'Or stay. The block has more in it.', at: desk });
+      if (!f.boxDown && !boxFirst) out.push(f.boxUp === false ? { text: G.V12.bw.leadPickLater, at: prop('bw_street', 'lastbox') } : { text: G.V12.bw.leadBox, at: spot('bw_apartment', 'door') });
       const p = s.promises.ellis_mower;
       if (p && p.status === 'open') out.push({ text: 'Ellis is expecting Daniel ' + (p.day > day() ? 'tomorrow' : 'this') + ' afternoon, before a quarter to seven.', at: who('ellis', spot('bw_street', 'ellis')), when: p.day > day() ? { day: p.day, min: 900, label: 'Ellis is in his yard' } : ELLIS });
       else if (f.boxDown && !f.ellisMet && now() >= 900 && now() < 1125) out.push({ text: 'Someone is working on a mower across the street.', at: who('ellis') });
