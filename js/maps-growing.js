@@ -112,7 +112,8 @@
   G.buildChiSchool = function () {
     const m = classroom('chi_school', 'Mr. Brandt’s room', 'chicago', 64, 'sage', { map: 'chi_street', spot: 'from_school' });
     m.put(G.prop('chairstack', { n: 4 }), 2.6, 9, { id: 'stack', dy: 0, hidden: true });
-    m.chairs = [[6.9, 5.2], [11.6, 6], [12.6, 8], [2.9, 6.2]].map(([x, y], i) => m.put('foldchair', x, y, { id: 'chair' + i, dy: 4, solid: false, hidden: true }));
+    /* v1.2: the second chair stood under Mr. Brandt’s feet, and from in front of it only he could be spoken to */
+    m.chairs = [[6.9, 5.2], [14.2, 6.4], [12.6, 8], [2.9, 6.2]].map(([x, y], i) => m.put('foldchair', x, y, { id: 'chair' + i, dy: 4, solid: false, hidden: true }));
     m.spot('stack', 3.9, 9.2, 'left');
     return G.world.add(m);
   };

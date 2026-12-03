@@ -84,7 +84,7 @@
     m.walk(0, 5, 24, 9);
     m.put('canopy', 10.4, 8, { id: 'canopy', dy: 6 }); m.put(G.prop('sleepmat', { c: '#b9553a' }), 10.8, 8, { dy: 8, solid: false }); m.put(G.prop('sleepmat', { c: '#3f9a8a' }), 12.4, 8, { dy: 8, solid: false });
     m.put('canopy', 2.2, 7, { dy: 0 }); m.put('canopy', 18.6, 6, { dy: 6 }); m.put('bagrow', 13.9, 8, { dy: 4 });
-    m.spot('start', 11.6, 12.6, 'up'); m.spot('group', 11.8, 9.2, 'up'); m.spot('g1', 10.9, 8.4, 'down'); m.spot('g2', 12.9, 8.5, 'down'); m.spot('g3', 14.4, 9.3, 'left'); m.spot('far1', 3.4, 7.4, 'down'); m.spot('far2', 19.9, 7, 'down');
+    m.spot('start', 11.6, 12.6, 'up'); m.spot('group', 11.8, 9.6, 'up'); /* v1.2: a step further from Omar and Yasin, so beside the marker the prompt is still the group’s */ m.spot('g1', 10.9, 8.4, 'down'); m.spot('g2', 12.9, 8.5, 'down'); m.spot('g3', 14.4, 9.3, 'left'); m.spot('far1', 3.4, 7.4, 'down'); m.spot('far2', 19.9, 7, 'down');
   });
 
   G.buildHjMuzdalifah = () => open('hj_muzdalifah', 'Muzdalifah, under the open sky', 125, (m, p, r, W) => {

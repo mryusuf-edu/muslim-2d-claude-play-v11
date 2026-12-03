@@ -73,14 +73,24 @@
   }
   G.GameMap = GameMap;
 
-  /* ---------- A* on the 16px tile grid ---------- */
+  /* ---------- A* on the 16px tile grid ----------
+     v1.2: where open ground does not reach (a seat walled in by its own bench), the way may cross solid tiles within two, then four, tiles of
+     either end, as few of them as it can. Before, such a walk was one straight line through whatever stood between: Ustadh Nabil went through
+     the buildings to his bench in the courtyard every afternoon, and the dots of Where to? led Daniel into a wall. */
   G.findPath = function (map, sx, sy, gx, gy) {
+    const r = way(map, sx, sy, gx, gy, 0) || way(map, sx, sy, gx, gy, 2) || way(map, sx, sy, gx, gy, 4); if (r) return r;
+    const k = map.id + sx + sy + gx + gy; if (gx >= 0 && gy >= 0 && gx < map.W && gy < map.H && !noWay.has(k) && noWay.size < 200) { noWay.add(k); console.warn('no way on ' + map.id + ' from ' + Math.round(sx) + ',' + Math.round(sy) + ' to ' + Math.round(gx) + ',' + Math.round(gy)); }
+    return [{ x: gx, y: gy }];
+  };
+  const noWay = new Set();
+  function way(map, sx, sy, gx, gy, near) {
     const g = map.grid, W = map.tw, H = map.th;
     const s = [Math.floor(sx / T), Math.floor(sy / T)], e = [Math.floor(gx / T), Math.floor(gy / T)];
     const key = (x, y) => y * W + x;
     if (s[0] === e[0] && s[1] === e[1]) return [{ x: gx, y: gy }];
     const open = [s], came = new Map(), gs = new Map([[key(s[0], s[1]), 0]]), fs = new Map([[key(s[0], s[1]), 0]]);
-    const free = (x, y) => (x === e[0] && y === e[1]) || (x === s[0] && y === s[1]) || g.tileFree(x, y);
+    const end = (x, y) => (x === e[0] && y === e[1]) || (x === s[0] && y === s[1]), by = (x, y, q) => Math.max(Math.abs(x - q[0]), Math.abs(y - q[1])) <= near;
+    const cost = (x, y) => end(x, y) || g.tileFree(x, y) ? 1 : near && (by(x, y, e) || by(x, y, s)) ? 12 : 0;   // 0: not to be crossed
     let guard = 0;
     while (open.length && guard++ < 6000) {
       let bi = 0; for (let i = 1; i < open.length; i++) if (fs.get(key(open[i][0], open[i][1])) < fs.get(key(open[bi][0], open[bi][1]))) bi = i;
@@ -92,13 +102,14 @@
       }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = cur[0] + dx, ny = cur[1] + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H || !free(nx, ny)) continue;
-        const nk = key(nx, ny), ng = gs.get(ck) + 1;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const c = cost(nx, ny); if (!c) continue;
+        const nk = key(nx, ny), ng = gs.get(ck) + c;
         if (ng < (gs.has(nk) ? gs.get(nk) : 1e9)) { came.set(nk, ck); gs.set(nk, ng); fs.set(nk, ng + Math.abs(nx - e[0]) + Math.abs(ny - e[1])); if (!open.some(o => o[0] === nx && o[1] === ny)) open.push([nx, ny]); }
       }
     }
-    return [{ x: gx, y: gy }];
-  };
+    return null;
+  }
 
   /* ---------- actors ---------- */
   class Actor {
@@ -243,7 +254,9 @@
     const consider = (t, cx, cy, reach, bias) => { const act = typeof t.act === 'function' ? t.act : null; if (!act) return; if (t.can && !t.can()) return; const d = G.dist(fx, fy, cx, cy) + (bias || 0); if (d < (reach || 20) && d < bd) { bd = d; best = { t, x: cx, y: cy }; } };
     // someone walking with Daniel gives way to whoever he has walked up to
     for (const a of world.actors) if (a !== pl && world.here(a) && a.act) consider(a, a.x, a.y - 6, 22, a.follower ? 12 : 0);
-    const facingPerson = best && bd < 14 ? best : null; // someone Daniel is squarely facing
+    // v1.2: someone passing behind him, or right beside him, does not take the prompt from the door he is facing (Amm Sayyid, between the two pots at Daniel’s door)
+    const ahead = a => (pl.dir === 'up' ? pl.y - a.y : pl.dir === 'down' ? a.y - pl.y : pl.dir === 'left' ? pl.x - a.x : a.x - pl.x) > 3;
+    const facingPerson = best && bd < 14 && ahead(best.t) ? best : null; // someone Daniel is squarely facing
     if (best) bd = Math.max(0, bd - 9); // a person in reach wins over furniture beside them
     for (const e of m.props) if (e.act && !e.hidden) { const cx = G.clamp(fx, e.x, e.x + e.w), cy = G.clamp(fy, e.y + e.h * .35, e.y + e.h); consider(e, cx, cy, e.reach || 14); if (best && best.t === e) { best.x = e.x + e.w / 2; best.y = e.y; } }
     if (!facingPerson) for (const z of m.zones) if (z.act && pl.x >= z.x - 2 && pl.x <= z.x + z.w + 2 && pl.y >= z.y - 2 && pl.y <= z.y + z.h + 4) { if (z.face && pl.dir !== z.face) continue; if (!z.can || z.can()) { best = { t: z, x: z.x + z.w / 2, y: z.fy != null ? z.fy : z.y }; bd = 0; } }
